@@ -1,7 +1,8 @@
 /**
  * ProfessionalProfile — identidade médica distinta de User (ADR-008).
  * Nesta fundação V1 não há tabela Prisma: o modelo conceitual é tipado
- * e abastecido por fixtures / store local isolado (sem migration hospedada).
+ * e abastecido por fixtures na pré-visualização (sem migration hospedada).
+ * Persistência PostgreSQL do ProfessionalProfile é tarefa futura independente.
  */
 export type ProfessionalProfile = {
   userId: string;

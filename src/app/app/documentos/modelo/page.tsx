@@ -17,6 +17,11 @@ const scenarios: Array<{ id: DemoProfileScenario; label: string }> = [
   { id: "long-name", label: "Nome longo" },
 ];
 
+/**
+ * Pré-visualização autenticada do modelo A4.
+ * Usa apenas fixtures por cenário — sem edição persistente de ProfessionalProfile.
+ * Persistência PostgreSQL do perfil é tarefa futura independente.
+ */
 export default async function DocumentModelPreviewPage({
   searchParams,
 }: {

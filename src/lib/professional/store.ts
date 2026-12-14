@@ -4,12 +4,20 @@ import type {
   ProfessionalProfileInput,
 } from "@/lib/professional/types";
 
+/**
+ * Contrato de store em memória — apenas para testes de isolamento User ≠ Profile.
+ *
+ * A rota `/app/documentos/modelo` usa fixtures; não há edição persistente de perfil
+ * nesta fundação. Persistência definitiva em PostgreSQL é tarefa futura independente
+ * (sem migrations neste ciclo). Não tratar este módulo como persistência de produto.
+ */
 export type ProfessionalProfileStore = {
   get(userId: string): Promise<ProfessionalProfile | null>;
   upsert(userId: string, input: ProfessionalProfileInput): Promise<ProfessionalProfile>;
   clear?(userId: string): Promise<void>;
 };
 
+/** Store em memória exclusivo para testes unitários. */
 export function createMemoryProfessionalProfileStore(
   seed: ProfessionalProfile[] = [],
 ): ProfessionalProfileStore {
@@ -29,50 +37,6 @@ export function createMemoryProfessionalProfileStore(
     },
     async clear(userId) {
       map.delete(userId);
-    },
-  };
-}
-
-/**
- * Persistência opcional apenas em desenvolvimento local (arquivo gitignored).
- * Nunca usado para escrever em bancos hospedados.
- */
-export async function createLocalFileProfessionalProfileStore(
-  filePath: string,
-): Promise<ProfessionalProfileStore> {
-  const fs = await import("node:fs/promises");
-  const path = await import("node:path");
-
-  async function readAll(): Promise<Record<string, ProfessionalProfile>> {
-    try {
-      const raw = await fs.readFile(filePath, "utf8");
-      return JSON.parse(raw) as Record<string, ProfessionalProfile>;
-    } catch {
-      return {};
-    }
-  }
-
-  async function writeAll(data: Record<string, ProfessionalProfile>) {
-    await fs.mkdir(path.dirname(filePath), { recursive: true });
-    await fs.writeFile(filePath, JSON.stringify(data, null, 2), "utf8");
-  }
-
-  return {
-    async get(userId) {
-      const all = await readAll();
-      return all[userId] ?? null;
-    },
-    async upsert(userId, input) {
-      const all = await readAll();
-      const next = normalizeProfessionalProfile(userId, input);
-      all[userId] = next;
-      await writeAll(all);
-      return next;
-    },
-    async clear(userId) {
-      const all = await readAll();
-      delete all[userId];
-      await writeAll(all);
     },
   };
 }

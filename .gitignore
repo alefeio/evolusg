@@ -16,6 +16,7 @@ src/generated
 .vercel
 npm-debug.log*
 .local-pilot-gate/
+.local-tech01-qa/
 
 # Local operational gate scratch (never commit)
 .local-*.png

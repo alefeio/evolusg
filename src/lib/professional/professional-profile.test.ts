@@ -52,7 +52,9 @@ describe("ProfessionalProfile foundation", () => {
     expect(longName.professionalName.length).toBeGreaterThan(40);
   });
 
-  it("isolates profiles between users in the memory store", async () => {
+  it("isolates profiles between users in the test-only memory store", async () => {
+    // Store em memória: contrato de isolamento User≠Profile para testes.
+    // Não é persistência de produto; preview usa fixtures.
     const store = createMemoryProfessionalProfileStore();
     await store.upsert("owner-a", {
       professionalName: "Profissional A",

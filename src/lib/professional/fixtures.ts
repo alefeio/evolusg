@@ -58,6 +58,11 @@ export type DemoDocumentContent = {
   sections: Array<{ title: string; paragraphs: string[] }>;
 };
 
+/**
+ * Conteúdo multipágina curto o suficiente para caber no split fixo A4
+ * (2 seções na p.1, restante na p.2) sem overflow visual da fixture.
+ * Paginação dinâmica por medição continua fora de escopo (TECH-01.1).
+ */
 export function createDemoDocumentContent(): DemoDocumentContent {
   return {
     documentTitle: "Ultrassonografia obstétrica com Doppler — modelo",

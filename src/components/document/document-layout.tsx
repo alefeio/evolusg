@@ -10,6 +10,12 @@ import type { ProfessionalProfile } from "@/lib/professional/types";
 /**
  * Composição A4 do modelo demonstrativo.
  * Não conhece regras obstétricas, fórmulas ou interpretações.
+ *
+ * Paginação (TECH-01.1): split FIXO para a demo multipágina —
+ * primeiras duas seções na página 1; demais na página 2.
+ * Paginação dinâmica por medição de overflow NÃO está implementada.
+ * É requisito obrigatório ANTES da emissão definitiva de documentos.
+ * Não construir motor genérico de paginação nesta fundação.
  */
 export function DocumentLayout({
   profile,
@@ -18,6 +24,7 @@ export function DocumentLayout({
   profile: ProfessionalProfile;
   content: DemoDocumentContent;
 }) {
+  // Split fixo da fixture multipágina (não mede altura real do conteúdo).
   const [first, second, ...rest] = content.sections;
   const pageCount = rest.length > 0 ? 2 : 1;
 
