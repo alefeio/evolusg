@@ -13,7 +13,7 @@ export default async function AppHomePage() {
         title={`Olá, ${session.user.name}`}
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <h2 className="text-lg font-semibold text-text-primary">Fluxo clínico</h2>
           <p className="mt-3 text-sm leading-6 text-text-secondary">
@@ -27,6 +27,21 @@ export default async function AppHomePage() {
             <Link href="/app/exames">
               <Button type="button" variant="secondary">
                 Exames
+              </Button>
+            </Link>
+          </div>
+        </Card>
+
+        <Card>
+          <h2 className="text-lg font-semibold text-text-primary">Documento</h2>
+          <p className="mt-3 text-sm leading-6 text-text-secondary">
+            Pré-visualização A4 do modelo demonstrativo — sem validade clínica e sem
+            emissão.
+          </p>
+          <div className="mt-5">
+            <Link href="/app/documentos/modelo">
+              <Button type="button" variant="secondary">
+                Ver modelo
               </Button>
             </Link>
           </div>

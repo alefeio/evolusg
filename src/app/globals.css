@@ -94,3 +94,19 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* Document foundation — print/PDF-oriented A4 composition (preview uses same metrics). */
+@media print {
+  .document-preview-frame {
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .document-page {
+    box-shadow: none !important;
+    break-after: page;
+    page-break-after: always;
+  }
+}

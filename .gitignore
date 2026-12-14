@@ -2,6 +2,8 @@
 .env.local
 .env.*.local
 .local-email-capture.json
+.local-professional-profiles.json
+.local-tech01-preview.html
 AGENTS.md
 CLAUDE.md
 node_modules
