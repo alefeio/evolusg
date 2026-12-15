@@ -138,7 +138,7 @@ export const updateExamDraftSchema = z
       }
       const list = Array.isArray(value) ? value : [value];
       return [...new Set(list.filter((item) => item !== ""))];
-    }, z.array(transducerType)),
+    }, z.array(transducerType).max(8)),
     placentaLocation: z.preprocess(emptyToNull, placentaLocation),
     placentaGrade: z.preprocess(emptyToNull, placentaGrade),
     amnioticMethod: z.preprocess(emptyToNull, amnioticMethod),
