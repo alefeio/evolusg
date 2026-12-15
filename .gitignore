@@ -17,6 +17,7 @@ src/generated
 npm-debug.log*
 .local-pilot-gate/
 .local-tech01-qa/
+.local-tech02-qa/
 
 # Local operational gate scratch (never commit)
 .local-*.png

@@ -1,3 +1,4 @@
+import { createDemoDocumentContentByScenario } from "@/lib/document/content-fixtures";
 import { normalizeProfessionalProfile } from "@/lib/professional/normalize";
 import type {
   DemoProfileScenario,
@@ -58,49 +59,9 @@ export type DemoDocumentContent = {
   sections: Array<{ title: string; paragraphs: string[] }>;
 };
 
-/**
- * Conteúdo multipágina curto o suficiente para caber no split fixo A4
- * (2 seções na p.1, restante na p.2) sem overflow visual da fixture.
- * Paginação dinâmica por medição continua fora de escopo (TECH-01.1).
- */
+/** Conteúdo padrão TECH-01; paginação dinâmica em `@/lib/document/pagination`. */
 export function createDemoDocumentContent(): DemoDocumentContent {
-  return {
-    documentTitle: "Ultrassonografia obstétrica com Doppler — modelo",
-    patientLabel: "Paciente demonstrativa",
-    patientMeta: "Data de nascimento fictícia · Prontuário DEMO-0001",
-    sections: [
-      {
-        title: "Identificação do exame",
-        paragraphs: [
-          "Este bloco reserva espaço para dados estruturados do exame. Nenhum valor clínico real é apresentado.",
-          "A consolidação automática futura preencherá esta área a partir dos campos do rascunho, sem botão “Gerar laudo”.",
-        ],
-      },
-      {
-        title: "Achados estruturados (demonstrativo)",
-        paragraphs: [
-          "Seção ilustrativa para tipografia, espaçamento e fluxo de leitura em A4.",
-          "Conteúdo intencionalmente genérico: não interpreta crescimento, Doppler nem conclusões.",
-        ],
-      },
-      {
-        title: "Continuação tipográfica",
-        paragraphs: [
-          "Texto adicional para exercitar paginação. Em documentos longos, o rodapé e o cabeçalho se repetem por página na composição impressa.",
-          "Lorem clínico fictício: medida, índice e observação permanecem placeholders até o motor textual ser autorizado.",
-          "Mais um parágrafo para garantir segunda página estável no preview e nos testes de layout.",
-          "Fechamento da página demonstrativa sem qualquer validade assistencial.",
-        ],
-      },
-      {
-        title: "Observações de composição",
-        paragraphs: [
-          "Margens, contraste e hierarquia tipográfica seguem o design system do evolUSG.",
-          "A logomarca, quando ausente, cede lugar a um monograma tipográfico — sem inventar marca de terceiros.",
-        ],
-      },
-    ],
-  };
+  return createDemoDocumentContentByScenario("default");
 }
 
 export function parseDemoScenario(raw: string | undefined): DemoProfileScenario {

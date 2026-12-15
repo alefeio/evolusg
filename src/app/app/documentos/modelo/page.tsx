@@ -1,15 +1,18 @@
 import Link from "next/link";
+import { DocumentExportControls } from "@/components/document/document-export-controls";
 import { DocumentPreview } from "@/components/document";
 import { Button, Card, PageHeader, cn } from "@/components/ui";
 import {
-  createDemoDocumentContent,
-  parseDemoScenario,
-} from "@/lib/professional/fixtures";
+  DEMO_CONTENT_SCENARIOS,
+  createDemoDocumentContentByScenario,
+  parseDemoContentScenario,
+} from "@/lib/document/content-fixtures";
+import { parseDemoScenario } from "@/lib/professional/fixtures";
 import { resolveDemoProfileForPreview } from "@/lib/professional/service";
 import { requireSession } from "@/lib/auth/session";
 import type { DemoProfileScenario } from "@/lib/professional/types";
 
-const scenarios: Array<{ id: DemoProfileScenario; label: string }> = [
+const profileScenarios: Array<{ id: DemoProfileScenario; label: string }> = [
   { id: "complete", label: "Perfil completo" },
   { id: "incomplete", label: "Perfil mínimo" },
   { id: "no-rqe", label: "Sem RQE" },
@@ -18,25 +21,26 @@ const scenarios: Array<{ id: DemoProfileScenario; label: string }> = [
 ];
 
 /**
- * Pré-visualização autenticada do modelo A4.
- * Usa apenas fixtures por cenário — sem edição persistente de ProfessionalProfile.
- * Persistência PostgreSQL do perfil é tarefa futura independente.
+ * Pré-visualização autenticada do modelo A4 (TECH-02).
+ * Paginação dinâmica + exportação PDF/DOCX demonstrativa.
+ * Fixtures apenas — sem emissão clínica e sem “Gerar laudo”.
  */
 export default async function DocumentModelPreviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cenario?: string }>;
+  searchParams: Promise<{ cenario?: string; conteudo?: string }>;
 }) {
   const session = await requireSession();
   const params = await searchParams;
   const scenario = parseDemoScenario(params.cenario);
+  const contentScenario = parseDemoContentScenario(params.conteudo);
   const profile = resolveDemoProfileForPreview(session.user.id, scenario);
-  const content = createDemoDocumentContent();
+  const content = createDemoDocumentContentByScenario(contentScenario);
 
   return (
     <div className="space-y-8">
       <PageHeader
-        description="Fundação visual do futuro laudo. Conteúdo exclusivamente demonstrativo — sem validade clínica e sem emissão."
+        description="Pré-visualização A4 com paginação dinâmica e exportação PDF/DOCX demonstrativa — sem validade clínica e sem emissão de laudo."
         title="Modelo de documento"
       />
 
@@ -48,7 +52,7 @@ export default async function DocumentModelPreviewPage({
           “Gerar laudo”.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {scenarios.map((item) => {
+          {profileScenarios.map((item) => {
             const active = item.id === scenario;
             return (
               <Link
@@ -58,7 +62,7 @@ export default async function DocumentModelPreviewPage({
                     ? "border-brand-blue-700 bg-brand-blue-700 text-text-on-dark"
                     : "border-border bg-surface text-brand-navy-800 hover:bg-surface-soft",
                 )}
-                href={`/app/documentos/modelo?cenario=${item.id}`}
+                href={`/app/documentos/modelo?cenario=${item.id}&conteudo=${contentScenario}`}
                 key={item.id}
               >
                 {item.label}
@@ -66,6 +70,40 @@ export default async function DocumentModelPreviewPage({
             );
           })}
         </div>
+      </Card>
+
+      <Card>
+        <h2 className="text-base font-semibold text-text-primary">Cenários de conteúdo</h2>
+        <p className="mt-1 text-sm text-text-secondary">
+          Massa documental fictícia para exercitar paginação dinâmica (curto, longo, acentos).
+          Nenhuma fixture simula interpretação clínica aprovada.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {DEMO_CONTENT_SCENARIOS.map((item) => {
+            const active = item.id === contentScenario;
+            return (
+              <Link
+                className={cn(
+                  "inline-flex min-h-10 items-center rounded-[var(--radius-control)] border px-3 text-sm font-semibold transition-colors",
+                  active
+                    ? "border-brand-blue-700 bg-brand-blue-700 text-text-on-dark"
+                    : "border-border bg-surface text-brand-navy-800 hover:bg-surface-soft",
+                )}
+                href={`/app/documentos/modelo?cenario=${scenario}&conteudo=${item.id}`}
+                key={item.id}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card>
+        <DocumentExportControls
+          contentScenario={contentScenario}
+          profileScenario={scenario}
+        />
       </Card>
 
       <DocumentPreview content={content} profile={profile} />
