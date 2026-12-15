@@ -12,6 +12,7 @@ const navItems = [
   { href: "/app", label: "Início" },
   { href: "/app/pacientes", label: "Pacientes" },
   { href: "/app/exames", label: "Exames" },
+  { href: "/app/documentos/modelo", label: "Modelo" },
   { href: "/app/conta", label: "Conta" },
 ] as const;
 
@@ -64,11 +65,13 @@ export function AppShell({
   const pathname = usePathname();
   const pageTitle = pathname.startsWith("/app/conta")
     ? "Conta"
-    : pathname.startsWith("/app/pacientes")
-      ? "Pacientes"
-      : pathname.startsWith("/app/exames")
-        ? "Exames"
-        : "Início";
+    : pathname.startsWith("/app/documentos")
+      ? "Modelo"
+      : pathname.startsWith("/app/pacientes")
+        ? "Pacientes"
+        : pathname.startsWith("/app/exames")
+          ? "Exames"
+          : "Início";
 
   useEffect(() => {
     if (!open) {

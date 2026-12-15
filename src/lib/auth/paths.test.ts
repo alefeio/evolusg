@@ -5,6 +5,7 @@ describe("protected paths", () => {
   it("treats the authenticated area as protected", () => {
     expect(isProtectedPath("/app")).toBe(true);
     expect(isProtectedPath("/app/conta")).toBe(true);
+    expect(isProtectedPath("/app/documentos/modelo")).toBe(true);
   });
 
   it("leaves public auth pages unprotected", () => {
