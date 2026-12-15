@@ -1,18 +1,20 @@
-import { defineConfig } from "vitest/config";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import "dotenv/config";
+import { defineConfig } from "vitest/config";
 
-const root = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
+/**
+ * Inclui testes .tsx da fundação de documentos (TECH-01),
+ * além dos .test.ts já cobertos pelo default.
+ */
 export default defineConfig({
-  test: {
-    environment: "node",
-    include: ["src/**/*.test.ts", "src/**/*.integration.test.ts"],
-  },
   resolve: {
     alias: {
-      "@": path.resolve(root, "./src"),
+      "@": path.resolve(rootDir, "./src"),
     },
+  },
+  test: {
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
   },
 });
