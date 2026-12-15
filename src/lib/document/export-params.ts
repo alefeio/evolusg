@@ -10,22 +10,28 @@ import {
 } from "@/lib/professional/fixtures";
 import type { DemoProfileScenario } from "@/lib/professional/types";
 
-export const exportRequestSchema = z.object({
-  profileScenario: z
-    .enum(["complete", "incomplete", "no-rqe", "no-logo", "long-name"])
-    .default("complete"),
-  contentScenario: z
-    .enum([
-      "default",
-      "short",
-      "medium",
-      "long",
-      "long-paragraph",
-      "near-limit",
-      "accents",
-    ])
-    .default("default"),
-});
+/**
+ * Schema estrito: rejeita propriedades desconhecidas.
+ * Defaults preservados para profileScenario/contentScenario.
+ */
+export const exportRequestSchema = z
+  .object({
+    profileScenario: z
+      .enum(["complete", "incomplete", "no-rqe", "no-logo", "long-name"])
+      .default("complete"),
+    contentScenario: z
+      .enum([
+        "default",
+        "short",
+        "medium",
+        "long",
+        "long-paragraph",
+        "near-limit",
+        "accents",
+      ])
+      .default("default"),
+  })
+  .strict();
 
 export type ExportRequest = z.infer<typeof exportRequestSchema>;
 

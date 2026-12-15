@@ -1,9 +1,12 @@
 /**
- * Controles de segurança da exportação demonstrativa (TECH-02.1).
+ * Controles de segurança da exportação demonstrativa (TECH-02 / TECH-02.2).
  *
- * RATE LIMIT: contador em memória por instância de processo.
+ * RATE LIMIT: contador em memória por instância de processo/isolate.
  * Em serverless/multi-instância NÃO é proteção distribuída global —
- * apenas mitiga rajadas no mesmo isolate. Documentado propositalmente.
+ * apenas mitiga rajadas no mesmo isolate.
+ *
+ * Antes da liberação clínica (TECH-03/TECH-04), avaliar rate limiting
+ * distribuído (ex.: store compartilhado). Não contratar serviços nesta etapa.
  */
 
 export const EXPORT_MAX_BODY_BYTES = 4_096;
@@ -19,11 +22,26 @@ type RateBucket = {
 
 const buckets = new Map<string, RateBucket>();
 
+function pruneExpiredBuckets(now = Date.now()): void {
+  for (const [userId, bucket] of buckets) {
+    const expired = now - bucket.windowStart >= EXPORT_RATE_WINDOW_MS;
+    if (expired && bucket.inFlight === 0) {
+      buckets.delete(userId);
+    }
+  }
+}
+
 function getBucket(userId: string): RateBucket {
   const now = Date.now();
+  pruneExpiredBuckets(now);
   const existing = buckets.get(userId);
   if (!existing || now - existing.windowStart >= EXPORT_RATE_WINDOW_MS) {
-    const fresh: RateBucket = { windowStart: now, count: 0, inFlight: existing?.inFlight ?? 0 };
+    const fresh: RateBucket = {
+      windowStart: now,
+      count: 0,
+      // Preserva inFlight se a janela expirou no meio de uma exportação.
+      inFlight: existing?.inFlight ?? 0,
+    };
     buckets.set(userId, fresh);
     return fresh;
   }
@@ -33,6 +51,11 @@ function getBucket(userId: string): RateBucket {
 /** Testes / reset local. */
 export function resetExportSecurityState(): void {
   buckets.clear();
+}
+
+/** Exposto para testes de limpeza. */
+export function exportSecurityBucketCount(): number {
+  return buckets.size;
 }
 
 export type RateLimitDecision =
@@ -52,10 +75,19 @@ export function beginExportRequest(userId: string): RateLimitDecision {
   return { ok: true };
 }
 
+/**
+ * Libera slot de concorrência — deve ser chamado em finally (sucesso ou falha).
+ */
 export function endExportRequest(userId: string): void {
   const bucket = buckets.get(userId);
   if (!bucket) return;
   bucket.inFlight = Math.max(0, bucket.inFlight - 1);
+  if (
+    bucket.inFlight === 0 &&
+    Date.now() - bucket.windowStart >= EXPORT_RATE_WINDOW_MS
+  ) {
+    buckets.delete(userId);
+  }
 }
 
 /**
@@ -115,6 +147,7 @@ export async function readRequestBodyLimited(
 /**
  * Proteção de origem para POST autenticado por cookie de sessão.
  * Aceita Origin/Referer alinhados a BETTER_AUTH_URL (e localhost em dev).
+ * Não amplia allowlist de forma indiscriminada.
  */
 export function assertExportOrigin(request: Request): boolean {
   const base = (process.env.BETTER_AUTH_URL || "").replace(/\/$/, "");
@@ -145,7 +178,5 @@ export function assertExportOrigin(request: Request): boolean {
     }
   }
 
-  // Sem Origin/Referer: rejeita (navegadores same-site em POST cross-site enviam Origin).
-  // Ferramentas same-origin / same-site com cookies devem enviar Origin.
   return false;
 }

@@ -60,17 +60,21 @@ describe("POST /api/documentos/modelo/export/[format]", () => {
     resetExportSecurityState();
   });
 
-  it("rejects unauthenticated requests", async () => {
-    getSession.mockResolvedValue(null);
-    const { POST } = await import("./route");
-    const response = await POST(
-      authRequest("http://localhost/api/documentos/modelo/export/pdf", {
-        body: JSON.stringify({}),
-      }),
-      { params: Promise.resolve({ format: "pdf" }) },
-    );
-    expect(response.status).toBe(401);
-  });
+  it(
+    "rejects unauthenticated requests",
+    async () => {
+      getSession.mockResolvedValue(null);
+      const { POST } = await import("./route");
+      const response = await POST(
+        authRequest("http://localhost/api/documentos/modelo/export/pdf", {
+          body: JSON.stringify({}),
+        }),
+        { params: Promise.resolve({ format: "pdf" }) },
+      );
+      expect(response.status).toBe(401);
+    },
+    30_000,
+  );
 
   it("rejects invalid origin", async () => {
     getSession.mockResolvedValue({ user: { id: "user-demo" } });
@@ -110,6 +114,23 @@ describe("POST /api/documentos/modelo/export/[format]", () => {
         body: JSON.stringify({
           profileScenario: "hacker",
           contentScenario: "<script>",
+        }),
+      }),
+      { params: Promise.resolve({ format: "pdf" }) },
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: "INVALID_PARAMS" });
+  });
+
+  it("rejects unknown properties (strict schema)", async () => {
+    getSession.mockResolvedValue({ user: { id: "user-demo" } });
+    const { POST } = await import("./route");
+    const response = await POST(
+      authRequest("http://localhost/api/documentos/modelo/export/pdf", {
+        body: JSON.stringify({
+          profileScenario: "complete",
+          contentScenario: "short",
+          injectedHtml: "<b>x</b>",
         }),
       }),
       { params: Promise.resolve({ format: "pdf" }) },

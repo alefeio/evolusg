@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   EXPORT_MAX_BODY_BYTES,
   EXPORT_RATE_MAX_PER_WINDOW,
+  EXPORT_RATE_WINDOW_MS,
   assertExportOrigin,
   beginExportRequest,
   endExportRequest,
+  exportSecurityBucketCount,
   readRequestBodyLimited,
   resetExportSecurityState,
 } from "@/lib/document/export-security";
@@ -13,6 +15,7 @@ describe("export-security", () => {
   afterEach(() => {
     resetExportSecurityState();
     delete process.env.BETTER_AUTH_URL;
+    vi.useRealTimers();
   });
 
   it("limits body size while reading the stream", async () => {
@@ -73,5 +76,24 @@ describe("export-security", () => {
     process.env.BETTER_AUTH_URL = "http://localhost:3000";
     const bare = new Request("http://localhost/api", { method: "POST" });
     expect(assertExportOrigin(bare)).toBe(false);
+  });
+
+  it("releases concurrency after simulated failure (finally)", () => {
+    expect(beginExportRequest("user-fail").ok).toBe(true);
+    expect(beginExportRequest("user-fail").ok).toBe(false);
+    endExportRequest("user-fail"); // finally path
+    expect(beginExportRequest("user-fail").ok).toBe(true);
+    endExportRequest("user-fail");
+  });
+
+  it("prunes expired idle buckets to avoid unbounded growth", () => {
+    vi.useFakeTimers();
+    expect(beginExportRequest("user-old").ok).toBe(true);
+    endExportRequest("user-old");
+    expect(exportSecurityBucketCount()).toBe(1);
+    vi.advanceTimersByTime(EXPORT_RATE_WINDOW_MS + 1);
+    expect(beginExportRequest("user-new").ok).toBe(true);
+    endExportRequest("user-new");
+    expect(exportSecurityBucketCount()).toBe(1);
   });
 });
