@@ -7,59 +7,81 @@ import {
   resolveExportFixtures,
 } from "@/lib/document/export-params";
 import { isPdfBuffer, renderDemoPdf } from "@/lib/document/export-pdf";
+import {
+  assertExportOrigin,
+  beginExportRequest,
+  endExportRequest,
+  readRequestBodyLimited,
+} from "@/lib/document/export-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const MAX_BODY_BYTES = 4_096;
 
 type RouteContext = {
   params: Promise<{ format: string }>;
 };
 
+function jsonError(error: string, status: number) {
+  return NextResponse.json(
+    { error },
+    {
+      status,
+      headers: {
+        "cache-control": "no-store, no-cache, must-revalidate, private",
+        pragma: "no-cache",
+      },
+    },
+  );
+}
+
 export async function POST(request: Request, context: RouteContext) {
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    return jsonError("UNAUTHORIZED", 401);
+  }
+
+  if (!assertExportOrigin(request)) {
+    return jsonError("INVALID_ORIGIN", 403);
   }
 
   const { format: rawFormat } = await context.params;
   const format = rawFormat?.toLowerCase();
   if (format !== "pdf" && format !== "docx") {
-    return NextResponse.json({ error: "INVALID_FORMAT" }, { status: 400 });
+    return jsonError("INVALID_FORMAT", 400);
   }
 
-  const contentLength = Number(request.headers.get("content-length") || "0");
-  if (contentLength > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+  const body = await readRequestBodyLimited(request);
+  if (!body.ok) {
+    return jsonError(body.error, body.error === "PAYLOAD_TOO_LARGE" ? 413 : 400);
   }
 
   let json: unknown = {};
   try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) {
-      return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
-    }
-    json = text ? JSON.parse(text) : {};
+    json = body.text ? JSON.parse(body.text) : {};
   } catch {
-    return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+    return jsonError("INVALID_JSON", 400);
   }
 
   const parsed = exportRequestSchema.safeParse(json);
   if (!parsed.success) {
-    return NextResponse.json({ error: "INVALID_PARAMS" }, { status: 400 });
+    return jsonError("INVALID_PARAMS", 400);
   }
 
-  const fixtures = resolveExportFixtures(session.user.id, parsed.data);
+  const gate = beginExportRequest(session.user.id);
+  if (!gate.ok) {
+    return jsonError(gate.error, 429);
+  }
 
   try {
+    const fixtures = resolveExportFixtures(session.user.id, parsed.data);
+
     if (format === "pdf") {
       const bytes = await renderDemoPdf({
         profile: fixtures.profile,
         content: fixtures.content,
       });
       if (!isPdfBuffer(bytes)) {
-        return NextResponse.json({ error: "PDF_RENDER_FAILED" }, { status: 500 });
+        return jsonError("PDF_RENDER_FAILED", 500);
       }
       return new NextResponse(Buffer.from(bytes), {
         status: 200,
@@ -77,7 +99,7 @@ export async function POST(request: Request, context: RouteContext) {
       content: fixtures.content,
     });
     if (!isDocxBuffer(bytes)) {
-      return NextResponse.json({ error: "DOCX_RENDER_FAILED" }, { status: 500 });
+      return jsonError("DOCX_RENDER_FAILED", 500);
     }
     return new NextResponse(Buffer.from(bytes), {
       status: 200,
@@ -90,10 +112,12 @@ export async function POST(request: Request, context: RouteContext) {
       },
     });
   } catch {
-    return NextResponse.json({ error: "EXPORT_FAILED" }, { status: 500 });
+    return jsonError("EXPORT_FAILED", 500);
+  } finally {
+    endExportRequest(session.user.id);
   }
 }
 
 export async function GET() {
-  return NextResponse.json({ error: "METHOD_NOT_ALLOWED" }, { status: 405 });
+  return jsonError("METHOD_NOT_ALLOWED", 405);
 }

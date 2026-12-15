@@ -19,10 +19,11 @@ function baseMeta(): Pick<DemoDocumentContent, "documentTitle" | "patientLabel" 
   };
 }
 
-const LONG_PARAGRAPH =
-  "Parágrafo extenso exclusivamente tipográfico: à vista do leitor, a composição precisa acomodar acentuação (ação, coração, informação), cedilha (laço, cabeça) e pontuação — sem qualquer valor clínico. " +
-  "Repetimos o fluxo de leitura para exercitar quebra de linha e ocupação da largura útil A4, mantendo placeholders genéricos de medida, índice e observação. ".repeat(
-    4,
+/** Maior que a área útil de uma página A4 — força split sem perda de texto. */
+const OVERSIZED_PARAGRAPH =
+  "Bloco tipográfico maior que uma página: WWWWW mmmmm IIIII áéíóú âêô ãõ ç — calibração de larguras mistas. " +
+  "Continuação fictícia sem interpretação clínica, apenas para paginação e exportação demonstrativa. ".repeat(
+    120,
   );
 
 export function createDemoDocumentContentByScenario(
@@ -85,13 +86,13 @@ export function createDemoDocumentContentByScenario(
         ...baseMeta(),
         sections: [
           {
-            title: "Parágrafo extenso",
-            paragraphs: [LONG_PARAGRAPH.trim()],
+            title: "Parágrafo maior que uma página",
+            paragraphs: [OVERSIZED_PARAGRAPH.trim()],
           },
           {
             title: "Fechamento tipográfico",
             paragraphs: [
-              "Seção seguinte após parágrafo longo. Sem validade clínica.",
+              "Seção seguinte após parágrafo oversized. Sem validade clínica.",
             ],
           },
         ],

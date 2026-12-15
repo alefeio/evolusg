@@ -40,7 +40,7 @@ export default async function DocumentModelPreviewPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        description="Pré-visualização A4 com paginação dinâmica e exportação PDF/DOCX demonstrativa — sem validade clínica e sem emissão de laudo."
+        description="Pré-visualização A4 com paginação estimada para navegação. O PDF exportado é a referência de fidelidade de impressão (paginação física). DOCX usa fluxo natural do Word. Sem validade clínica e sem emissão de laudo."
         title="Modelo de documento"
       />
 

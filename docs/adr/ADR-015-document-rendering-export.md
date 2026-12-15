@@ -25,12 +25,20 @@ PDF é a referência de fidelidade visual para impressão. DOCX preserva estrutu
 - Serviços SaaS de PDF/DOCX: custo, egress e dependência externa.
 - HTML→PDF via CSS print no cliente: inconsistência entre browsers e pouca garantia server-side.
 
+## Fonte de verdade e paginação (TECH-02.1)
+
+- **Conteúdo** (`DemoDocumentContent` / fixtures) é a única fonte de verdade textual.
+- **PDF** (`@react-pdf/renderer` com `wrap` + cabeçalho/rodapé `fixed`): referência de fidelidade de impressão; numeração pelas páginas físicas (`pageNumber`/`totalPages`).
+- **Preview HTML**: paginação estimada aprimorada (split de parágrafos, anti-órfão, títulos de continuação) para navegação interativa — pode divergir levemente do PDF.
+- **DOCX**: fluxo natural do Word com Header/Footer nativos (sem quebras estimadas do PDF); equivalência de páginas com o PDF **não** é prometida.
+
 ## Limitações
 
-- Estimativas tipográficas podem divergir levemente do motor PDF/Word em casos extremos.
-- Logomarca no PDF/DOCX V1 usa marca tipográfica DEMO/iniciais (SVG externo não é embutido na exportação).
-- DOCX não garante o mesmo corte de página do PDF.
+- Preview HTML ≠ PDF página a página; PDF é a referência de impressão.
+- Rate limit de exportação é **por instância** (memória do processo) — não é proteção distribuída global em serverless.
+- DOCX não garante o mesmo corte de página do PDF; o banner demonstrativo está no arquivo exportado, mas um editor pode alterá-lo depois.
 - Sem persistência dos arquivos gerados; sem APIMG; sessão autenticada obrigatória.
+- Fontes DejaVu redistribuídas sob LICENSE-DejaVu (Bitstream Vera / Arev); PNG da marca demonstrativa empacotado via `outputFileTracingIncludes`.
 
 ## Consequências
 

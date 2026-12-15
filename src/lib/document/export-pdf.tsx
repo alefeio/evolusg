@@ -4,27 +4,27 @@ import {
   Text,
   View,
   StyleSheet,
+  Image,
   pdf,
 } from "@react-pdf/renderer";
 import { A4 } from "@/components/document/document-styles";
 import { ensurePdfFontsRegistered } from "@/lib/document/fonts";
-import {
-  groupPageBlocks,
-  paginateDocument,
-  type PaginatedDocument,
-} from "@/lib/document/pagination";
+import { isDemoLogoPath, readDemoLogoPng } from "@/lib/document/logo-asset";
 import type { DemoDocumentContent } from "@/lib/professional/fixtures";
 import { initialsFromName } from "@/lib/professional/normalize";
 import { DEMO_BANNER, type ProfessionalProfile } from "@/lib/professional/types";
 
 const styles = StyleSheet.create({
   page: {
-    paddingTop: `${A4.marginMm}mm`,
-    paddingBottom: `${A4.marginMm + 8}mm`,
+    paddingTop: `${A4.marginMm + 2}mm`,
+    paddingBottom: `${A4.marginMm + 14}mm`,
     paddingHorizontal: `${A4.marginMm}mm`,
     fontFamily: "DejaVuSans",
     fontSize: 10,
     color: "#0F172A",
+  },
+  headerFixed: {
+    marginBottom: 8,
   },
   headerRow: {
     flexDirection: "row",
@@ -34,9 +34,19 @@ const styles = StyleSheet.create({
     borderBottomColor: "#D8E4EC",
     paddingBottom: 8,
   },
-  name: { fontSize: 13, fontFamily: "DejaVuSans", fontWeight: "bold", marginBottom: 2 },
+  name: {
+    fontSize: 13,
+    fontFamily: "DejaVuSans",
+    fontWeight: "bold",
+    marginBottom: 2,
+  },
   muted: { fontSize: 9, color: "#5F6F7F", marginBottom: 1 },
-  clinic: { fontSize: 9, fontFamily: "DejaVuSans", fontWeight: "bold", marginTop: 4 },
+  clinic: {
+    fontSize: 9,
+    fontFamily: "DejaVuSans",
+    fontWeight: "bold",
+    marginTop: 4,
+  },
   logoBox: {
     width: 42,
     height: 42,
@@ -46,7 +56,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  logoText: { fontSize: 11, fontFamily: "DejaVuSans", fontWeight: "bold", color: "#01387E" },
+  logoImage: { width: 42, height: 42, objectFit: "contain" },
+  logoText: {
+    fontSize: 11,
+    fontFamily: "DejaVuSans",
+    fontWeight: "bold",
+    color: "#01387E",
+  },
   docTitle: {
     marginTop: 10,
     fontSize: 12,
@@ -98,6 +114,28 @@ const styles = StyleSheet.create({
   banner: { fontFamily: "DejaVuSans", fontWeight: "bold", color: "#B45309" },
 });
 
+function PdfLogo({ profile }: { profile: ProfessionalProfile }) {
+  const mark = initialsFromName(profile.professionalName);
+  if (isDemoLogoPath(profile.logoUrl)) {
+    const logoPng = readDemoLogoPng();
+    if (logoPng) {
+      // Buffer explícito — evita fetch de path/URL (sem rede).
+      return (
+        // eslint-disable-next-line jsx-a11y/alt-text -- @react-pdf/renderer Image (não é <img> HTML)
+        <Image
+          src={{ data: logoPng, format: "png" }}
+          style={styles.logoImage}
+        />
+      );
+    }
+  }
+  return (
+    <View style={styles.logoBox}>
+      <Text style={styles.logoText}>{mark}</Text>
+    </View>
+  );
+}
+
 function PdfHeader({
   profile,
   documentTitle,
@@ -108,11 +146,10 @@ function PdfHeader({
   const crmLine = [profile.crm ? `CRM ${profile.crm}` : null, profile.crmUf]
     .filter(Boolean)
     .join(" / ");
-  const mark = initialsFromName(profile.professionalName);
 
   return (
-    <View>
-      <View style={styles.headerRow}>
+    <View style={styles.headerFixed} fixed>
+      <View style={styles.headerRow} wrap={false}>
         <View style={{ flexGrow: 1, paddingRight: 8 }}>
           <Text style={styles.name}>
             {profile.professionalName.trim() || "Profissional não informado"}
@@ -130,21 +167,24 @@ function PdfHeader({
           ) : null}
           {profile.phone ? <Text style={styles.muted}>{profile.phone}</Text> : null}
         </View>
-        <View style={styles.logoBox}>
-          <Text style={styles.logoText}>{profile.logoUrl ? "DEMO" : mark}</Text>
-        </View>
+        <PdfLogo profile={profile} />
       </View>
       <Text style={styles.docTitle}>{documentTitle}</Text>
     </View>
   );
 }
 
+/**
+ * PDF = referência de fidelidade de impressão.
+ * Fluxo nativo do @react-pdf (wrap) — numeração pelas páginas físicas renderizadas.
+ * Conteúdo (DemoDocumentContent) é a fonte de verdade; preview HTML usa estimativa própria.
+ */
 function PdfDocumentView({
   profile,
-  paginated,
+  content,
 }: {
   profile: ProfessionalProfile;
-  paginated: PaginatedDocument;
+  content: DemoDocumentContent;
 }) {
   return (
     <Document
@@ -152,44 +192,44 @@ function PdfDocumentView({
       subject={DEMO_BANNER}
       title="Modelo demonstrativo evolUSG"
     >
-      {paginated.pages.map((page) => {
-        const grouped = groupPageBlocks(page.blocks);
-        return (
-          <Page key={page.pageNumber} size="A4" style={styles.page}>
-            <PdfHeader documentTitle={paginated.documentTitle} profile={profile} />
-            {grouped.patient ? (
-              <View style={styles.patient}>
-                <Text style={styles.patientLabel}>Identificação do paciente</Text>
-                <Text style={{ fontFamily: "DejaVuSans", fontWeight: "bold", marginTop: 4 }}>
-                  {grouped.patient.patientLabel}
-                </Text>
-                <Text style={styles.muted}>{grouped.patient.patientMeta}</Text>
-              </View>
-            ) : null}
-            {grouped.sections.map((section) => (
-              <View key={`${page.pageNumber}-${section.title}`}>
-                <Text style={styles.sectionTitle} wrap={false}>
-                  {section.title}
-                </Text>
-                {section.paragraphs.map((paragraph, idx) => (
-                  <Text key={`${section.title}-${idx}`} style={styles.paragraph}>
-                    {paragraph}
-                  </Text>
-                ))}
-              </View>
-            ))}
-            <View style={styles.footer} fixed>
-              <View>
-                <Text style={styles.banner}>{DEMO_BANNER}</Text>
-                {profile.clinicName ? <Text>{profile.clinicName}</Text> : null}
-              </View>
-              <Text>
-                Página {page.pageNumber} de {paginated.pageCount}
+      <Page size="A4" style={styles.page} wrap>
+        <PdfHeader documentTitle={content.documentTitle} profile={profile} />
+
+        <View style={styles.patient} wrap={false}>
+          <Text style={styles.patientLabel}>Identificação do paciente</Text>
+          <Text
+            style={{ fontFamily: "DejaVuSans", fontWeight: "bold", marginTop: 4 }}
+          >
+            {content.patientLabel}
+          </Text>
+          <Text style={styles.muted}>{content.patientMeta}</Text>
+        </View>
+
+        {content.sections.map((section) => (
+          <View key={section.title} wrap>
+            <Text style={styles.sectionTitle} minPresenceAhead={28} wrap={false}>
+              {section.title}
+            </Text>
+            {section.paragraphs.map((paragraph, idx) => (
+              <Text key={`${section.title}-${idx}`} style={styles.paragraph}>
+                {paragraph}
               </Text>
-            </View>
-          </Page>
-        );
-      })}
+            ))}
+          </View>
+        ))}
+
+        <View style={styles.footer} fixed>
+          <View>
+            <Text style={styles.banner}>{DEMO_BANNER}</Text>
+            {profile.clinicName ? <Text>{profile.clinicName}</Text> : null}
+          </View>
+          <Text
+            render={({ pageNumber, totalPages }) =>
+              `Página ${pageNumber} de ${totalPages}`
+            }
+          />
+        </View>
+      </Page>
     </Document>
   );
 }
@@ -209,19 +249,27 @@ export async function renderDemoPdf(input: {
   content: DemoDocumentContent;
 }): Promise<Uint8Array> {
   ensurePdfFontsRegistered();
-  const paginated = paginateDocument(input.content, input.profile);
   const instance = pdf(
-    <PdfDocumentView paginated={paginated} profile={input.profile} />,
+    <PdfDocumentView content={input.content} profile={input.profile} />,
   );
-  // toBuffer() no @react-pdf/renderer retorna ReadableStream (não Buffer).
   const stream = await instance.toBuffer();
   return readableToUint8Array(stream);
 }
 
 export function isPdfBuffer(bytes: Uint8Array): boolean {
-  if (bytes.length < 5) {
-    return false;
-  }
+  if (bytes.length < 5) return false;
   const head = String.fromCharCode(bytes[0]!, bytes[1]!, bytes[2]!, bytes[3]!);
   return head === "%PDF";
+}
+
+/** Contagem de páginas físicas no PDF gerado. */
+export function countPdfPages(bytes: Uint8Array): number {
+  const text = Buffer.from(bytes).toString("latin1");
+  const match = /\/Type\s*\/Pages\b[\s\S]*?\/Count\s+(\d+)/.exec(text);
+  return match ? Number(match[1]) : 0;
+}
+
+export function pdfContainsEmbeddedImage(bytes: Uint8Array): boolean {
+  const text = Buffer.from(bytes).toString("latin1");
+  return /\/Subtype\s*\/Image/.test(text) || /\/XObject/.test(text);
 }

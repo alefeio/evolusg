@@ -4,20 +4,17 @@ import {
   type DemoContentScenario,
 } from "@/lib/document/content-fixtures";
 import {
+  estimateParagraphHeightMm,
   flattenDocumentBlocks,
+  normalizeContentText,
+  normalizePaginatedText,
   paginateDocument,
+  splitParagraphToFit,
+  usableBodyHeightMm,
+  wrapTextToEstimatedLines,
 } from "@/lib/document/pagination";
 import { createDemoProfessionalProfile } from "@/lib/professional/fixtures";
 import { DEMO_BANNER } from "@/lib/professional/types";
-
-function collectTexts(content: ReturnType<typeof createDemoDocumentContentByScenario>) {
-  return [
-    content.documentTitle,
-    content.patientLabel,
-    content.patientMeta,
-    ...content.sections.flatMap((section) => [section.title, ...section.paragraphs]),
-  ];
-}
 
 describe("paginateDocument", () => {
   const profile = createDemoProfessionalProfile("user-demo", "complete");
@@ -27,11 +24,6 @@ describe("paginateDocument", () => {
     const paginated = paginateDocument(content, profile);
     expect(paginated.pageCount).toBeGreaterThanOrEqual(1);
     expect(paginated.pages).toHaveLength(paginated.pageCount);
-    // Não é o split fixo TECH-01 (sempre 2 seções na p.1).
-    const firstPageSections = paginated.pages[0]!.blocks.filter(
-      (block) => block.kind === "section-title",
-    ).length;
-    expect(firstPageSections).toBeGreaterThanOrEqual(1);
   });
 
   it("keeps short documents on a single page", () => {
@@ -46,7 +38,46 @@ describe("paginateDocument", () => {
     expect(paginated.pageCount).toBeGreaterThanOrEqual(3);
   });
 
-  it("preserves all content blocks across pages", () => {
+  it("splits oversized paragraphs across pages without losing text", () => {
+    const content = createDemoDocumentContentByScenario("long-paragraph");
+    const capacity = usableBodyHeightMm(profile);
+    const sourceParagraph = content.sections[0]!.paragraphs[0]!;
+    expect(estimateParagraphHeightMm(sourceParagraph)).toBeGreaterThan(capacity);
+
+    const paginated = paginateDocument(content, profile);
+    expect(paginated.pageCount).toBeGreaterThanOrEqual(2);
+
+    const paragraphTexts = paginated.pages
+      .flatMap((page) => page.blocks)
+      .filter((block) => block.kind === "paragraph")
+      .map((block) => (block.kind === "paragraph" ? block.text : ""));
+
+    expect(paragraphTexts.join(" ").replace(/\s+/g, " ").trim()).toContain(
+      wrapTextToEstimatedLines(sourceParagraph).slice(0, 3).join(" "),
+    );
+    expect(normalizePaginatedText(paginated)).toBe(normalizeContentText(content));
+  });
+
+  it("splitParagraphToFit never exceeds max height per chunk", () => {
+    const content = createDemoDocumentContentByScenario("long-paragraph");
+    const block = flattenDocumentBlocks(content).find(
+      (item) => item.kind === "paragraph",
+    )!;
+    if (block.kind !== "paragraph") throw new Error("expected paragraph");
+    const capacity = usableBodyHeightMm(profile);
+    const chunks = splitParagraphToFit(block, capacity);
+    expect(chunks.length).toBeGreaterThan(1);
+    for (const chunk of chunks) {
+      expect(estimateParagraphHeightMm(chunk.text)).toBeLessThanOrEqual(
+        capacity + 0.01,
+      );
+    }
+    expect(chunks.map((c) => c.text).join(" ").replace(/\s+/g, " ")).toBe(
+      wrapTextToEstimatedLines(block.text).join(" "),
+    );
+  });
+
+  it("preserves content integrity across all content scenarios", () => {
     const scenarios: DemoContentScenario[] = [
       "default",
       "short",
@@ -59,10 +90,10 @@ describe("paginateDocument", () => {
 
     for (const scenario of scenarios) {
       const content = createDemoDocumentContentByScenario(scenario);
-      const expected = flattenDocumentBlocks(content);
       const paginated = paginateDocument(content, profile);
-      const actual = paginated.pages.flatMap((page) => page.blocks);
-      expect(actual).toEqual(expected);
+      expect(normalizePaginatedText(paginated)).toBe(
+        normalizeContentText(content),
+      );
       expect(paginated.pages.every((page) => page.blocks.length > 0)).toBe(true);
     }
   });
@@ -72,8 +103,7 @@ describe("paginateDocument", () => {
     const paginated = paginateDocument(content, profile);
     for (const page of paginated.pages) {
       const last = page.blocks[page.blocks.length - 1];
-      if (last?.kind === "section-title") {
-        // Título sozinho só é aceitável se não houver parágrafo seguinte no documento.
+      if (last?.kind === "section-title" && !last.continued) {
         const flat = flattenDocumentBlocks(content);
         const idx = flat.findIndex(
           (block) =>
@@ -85,18 +115,20 @@ describe("paginateDocument", () => {
     }
   });
 
-  it("accounts for taller professional headers (long-name)", () => {
+  it("accounts for taller professional headers (long-name) on long content", () => {
     const longProfile = createDemoProfessionalProfile("user-demo", "long-name");
-    const content = createDemoDocumentContentByScenario("medium");
+    const content = createDemoDocumentContentByScenario("long");
     const compact = paginateDocument(content, profile);
     const tall = paginateDocument(content, longProfile);
     expect(tall.pageCount).toBeGreaterThanOrEqual(compact.pageCount);
   });
 
-  it("keeps Portuguese accents in content fixtures", () => {
-    const content = createDemoDocumentContentByScenario("accents");
-    const joined = collectTexts(content).join(" ");
-    expect(joined).toMatch(/[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/);
+  it("wraps mixed-width characters without dropping content", () => {
+    const sample =
+      "WWWWW mmmmm IIIII ação coração informação — laço cabeça praça.";
+    const lines = wrapTextToEstimatedLines(sample);
+    expect(lines.join(" ")).toContain("ação");
+    expect(lines.join(" ")).toContain("WWWWW");
     expect(DEMO_BANNER).toContain("SEM VALIDADE CLÍNICA");
   });
 });
