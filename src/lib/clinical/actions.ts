@@ -16,6 +16,7 @@ import {
   createExamSchema,
   createPatientSchema,
   createPregnancyEpisodeSchema,
+  TRANSDUCER_RAW_COLLECTION_MAX,
   updateExamDraftSchema,
 } from "@/lib/clinical/schemas";
 
@@ -34,9 +35,14 @@ function formDataToObject(formData: FormData): Record<string, unknown> {
     }
     entries[key] = value;
   }
-  entries.transducersUsed = formData
-    .getAll("transducersUsed")
-    .filter((value): value is string => typeof value === "string" && value.length > 0);
+  const rawTransducers = formData.getAll("transducersUsed");
+  // Bound the raw multipart collection before filtering empty values.
+  entries.transducersUsed =
+    rawTransducers.length > TRANSDUCER_RAW_COLLECTION_MAX
+      ? rawTransducers
+      : rawTransducers.filter(
+          (value): value is string => typeof value === "string" && value.length > 0,
+        );
   // Explicit checkboxes: absent means unchecked
   for (const name of [
     "bodyMovementsPresent",
