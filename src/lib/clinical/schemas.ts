@@ -65,6 +65,9 @@ const placentaGrade = z.enum(["GRADE_0", "I", "II", "III"]).nullable();
 const amnioticMethod = z.enum(["MBV", "ILA"]).nullable();
 const transducerType = z.enum(["CONVEX_MULTIFREQUENCY", "ENDOCAVITARY"]);
 
+/** Technical input ceiling for `transducersUsed`. Not a clinical rule. */
+export const TRANSDUCER_RAW_COLLECTION_MAX = 8;
+
 function checkboxPresence(value: unknown): true | null {
   if (value === true || value === "true" || value === "on" || value === "1") {
     return presenceFromCheckbox(true);
@@ -137,8 +140,13 @@ export const updateExamDraftSchema = z
         return [];
       }
       const list = Array.isArray(value) ? value : [value];
+      // Reject oversized raw collections before filter/Set so processing
+      // cannot expand unbounded input. This bound is technical, not medical.
+      if (list.length > TRANSDUCER_RAW_COLLECTION_MAX) {
+        return list;
+      }
       return [...new Set(list.filter((item) => item !== ""))];
-    }, z.array(transducerType)),
+    }, z.array(transducerType).max(TRANSDUCER_RAW_COLLECTION_MAX)),
     placentaLocation: z.preprocess(emptyToNull, placentaLocation),
     placentaGrade: z.preprocess(emptyToNull, placentaGrade),
     amnioticMethod: z.preprocess(emptyToNull, amnioticMethod),
