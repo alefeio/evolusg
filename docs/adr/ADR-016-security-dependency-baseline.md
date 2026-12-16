@@ -15,8 +15,21 @@ A auditoria pré-release da TECH-02 identificou advisories críticos/altos em ru
 3. Atualizar **Zod** para **4.6.7**.
 4. Confirmar **sharp ≥ 0.35.5** resolvido por Next (observado **0.35.6**).
 5. Endurecer `next.config` (`dangerouslyAllowSVG: false`, `remotePatterns: []`) sem mudar produto.
-6. Limitar coleção Zod de `transducersUsed` com `.max(8)`.
+6. Limitar a coleção bruta de `transducersUsed` com `TRANSDUCER_RAW_COLLECTION_MAX = 8` **antes** de `filter`/`Set`. O teto é técnico (proteção de processamento), não regra médica. Tipos e normalização clínica permanecem os mesmos.
 7. Introduzir **override justificado** `effect@3.22.6` porque `@prisma/config@7.10.1` pina `effect@3.20.0` (GHSA-7589-6fvf-x4pw) e o `npm audit` sugere downgrade incorreto de Prisma para 6.12.0. Compatibilidade validada com `prisma generate` e gates.
+
+## Atualizações transitivas do lockfile
+
+O `npm install` a partir de `package.json` com faixas `^` resolveu patches/minors adicionais. Compatibilidade:
+
+| Pacote | Antes (deea8da) | Depois | Justificativa |
+|---|---|---|---|
+| `react` / `react-dom` | 19.1.0 | 19.3.1 | Peer de Next 16.5.2 aceita `^19.0.0`; tipos `@types/react*` já em 19.3.x. Build e testes App Router passaram. |
+| `prisma` / `@prisma/client` | 7.10.0 | 7.10.1 | Patch da mesma minor 7.10; schema inalterado; generate + migrate local OK. |
+| `vitest` | 4.1.11 | 4.1.12 | Patch de desenvolvimento da mesma minor. |
+| `vite` | 8.3.0 | 8.4.4 | Transitivo de Vitest; gates de teste passaram. |
+| `mysql2` | 3.15.3 | 3.24.4 | Transitivo Prisma/Better Auth; app usa PostgreSQL, não MySQL. |
+| `cross-spawn` | 7.0.6 | 7.1.2 | Transitivo ESLint; correção de GHSA-ghv9-86vm-4v8m (dev). |
 
 ## Fora de escopo
 
