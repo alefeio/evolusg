@@ -51,6 +51,7 @@ export default async function PatientDetailPage({
                     <div><dt className="text-text-secondary">IG na 1ª USG</dt><dd className="font-medium">{summary.datingAge}</dd></div>
                   </dl>
                   {!summary.datingComplete ? <p className="mt-3 text-sm text-text-secondary">Datação pela 1ª USG incompleta.</p> : null}
+                  {summary.usesDefaultDays ? <p className="mt-3 text-sm text-text-secondary">Dias não preenchidos: o cálculo atual considera 0 dias.</p> : null}
                 </li>
               );
             })}

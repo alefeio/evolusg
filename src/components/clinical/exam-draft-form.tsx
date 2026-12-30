@@ -1,5 +1,6 @@
 "use client";
 
+import { displayDatingAge } from "@/lib/clinical/episode-display";
 import { useActionState, useMemo, useState } from "react";
 import {
   saveExamDraftAction,
@@ -190,9 +191,8 @@ export function ExamDraftForm({ values }: { values: ExamDraftValues }) {
           <p>
             IG na 1ª USG:{" "}
             <span className="font-medium text-text-primary">
-              {values.episode.datingUltrasoundGaWeeks != null
-                ? `${values.episode.datingUltrasoundGaWeeks}s ${values.episode.datingUltrasoundGaDays ?? 0}d`
-                : "—"}
+              {displayDatingAge(values.episode.datingUltrasoundGaWeeks, values.episode.datingUltrasoundGaDays)}
+              {values.episode.datingUltrasoundDate && values.episode.datingUltrasoundGaWeeks !== null && values.episode.datingUltrasoundGaDays === null ? " · cálculo considera 0 dias" : ""}
             </span>
           </p>
         </div>

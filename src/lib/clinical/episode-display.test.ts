@@ -27,7 +27,10 @@ describe("gestational context display (not clinical calculations)", () => {
     const old = {...episode, lmp: null, datingUltrasoundDate: null, datingUltrasoundGaDays: null};
     expect(displayCivilDate(old.lmp)).toBe("Não informada");
     expect(describeEpisode(old).datingComplete).toBe(false);
-    expect(describeEpisode(old).datingAge).toBe("Não informada");
+    expect(describeEpisode(old).datingAge).toBe("8s (dias não informados)");
+    expect(describeEpisode({...old, datingUltrasoundGaWeeks: null}).datingAge).toBe("Não informada");
+    expect(describeEpisode({...episode, datingUltrasoundGaDays: null}).usesDefaultDays).toBe(true);
+    expect(describeEpisode({...episode, datingUltrasoundGaDays: null}).datingComplete).toBe(true);
     expect(describeEpisode(old).label).toContain("Sem data da 1ª USG");
   });
 });

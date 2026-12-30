@@ -16,11 +16,14 @@ export function displayCivilDate(value: Date | null): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(value);
 }
 
+export function displayDatingAge(weeks: number | null, days: number | null): string {
+  if (weeks === null) return "Não informada";
+  if (days === null) return `${weeks}s (dias não informados)`;
+  return `${weeks}s ${days}d`;
+}
+
 export function describeEpisode(episode: EpisodeDisplay) {
-  const datingAge =
-    episode.datingUltrasoundGaWeeks !== null && episode.datingUltrasoundGaDays !== null
-      ? `${episode.datingUltrasoundGaWeeks}s ${episode.datingUltrasoundGaDays}d`
-      : "Não informada";
+  const datingAge = displayDatingAge(episode.datingUltrasoundGaWeeks, episode.datingUltrasoundGaDays);
   const gpa = [episode.gravidity, episode.parity, episode.abortions]
     .map((value) => value ?? "—")
     .join("/");
@@ -31,8 +34,7 @@ export function describeEpisode(episode: EpisodeDisplay) {
   }).format(episode.createdAt);
   const datingComplete = Boolean(
     episode.datingUltrasoundDate &&
-      episode.datingUltrasoundGaWeeks !== null &&
-      episode.datingUltrasoundGaDays !== null,
+      episode.datingUltrasoundGaWeeks !== null,
   );
   const reference = episode.id.slice(0, 8);
   const details = [
@@ -43,5 +45,5 @@ export function describeEpisode(episode: EpisodeDisplay) {
     `Cadastro ${registered}`,
     `Ref. ${reference}`,
   ].filter(Boolean).join(" · ");
-  return { label: details, datingAge, gpa, registered, reference, datingComplete };
+  return { label: details, datingAge, gpa, registered, reference, datingComplete, usesDefaultDays: datingComplete && episode.datingUltrasoundGaDays === null };
 }
