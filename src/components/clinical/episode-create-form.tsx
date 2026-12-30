@@ -16,6 +16,7 @@ export function EpisodeCreateForm({ patientId }: { patientId: string }) {
     <form action={action} className="space-y-5">
       <input name="patientId" type="hidden" value={patientId} />
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+      {state.ok ? <Alert tone="success">Contexto cadastrado. Confira os dados na lista acima e selecione a gestação ao criar o novo exame.</Alert> : null}
 
       <Field htmlFor="lmp" label="DUM (informativa)">
         <Input id="lmp" name="lmp" type="date" />
