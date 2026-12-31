@@ -18,9 +18,9 @@ import { nameSchema } from "@/lib/validation/identity";
 
 const REGISTRATION_ERROR = "REGISTRATION_NOT_ALLOWED";
 
-function assertPilotEmail(email: string): string {
+function assertPilotEmail(email: string, openTestRegistration: boolean): string {
   const { enabled, allowedEmails } = readPilotRegistrationEnv();
-  const decision = evaluatePilotRegistration({ email, enabled, allowedEmails });
+  const decision = evaluatePilotRegistration({ email, enabled: enabled && !openTestRegistration, allowedEmails });
 
   if (!decision.ok) {
     throw new APIError("FORBIDDEN", { message: REGISTRATION_ERROR });
@@ -36,10 +36,12 @@ export function createAuthOptions(input: {
   baseURL: string;
   plugins?: BetterAuthOptions["plugins"];
   rateLimitEnabled?: boolean;
+  openTestRegistration?: boolean;
   verificationExpiresIn?: number;
   resetPasswordExpiresIn?: number;
 }): BetterAuthOptions {
   const send = input.emailSender.send;
+  const openTestRegistration = input.openTestRegistration === true;
 
   return {
     database: input.database,
@@ -51,7 +53,8 @@ export function createAuthOptions(input: {
     },
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: true,
+      requireEmailVerification: !openTestRegistration,
+      ...(openTestRegistration ? { autoSignIn: false } : {}),
       revokeSessionsOnPasswordReset: true,
       minPasswordLength: 8,
       maxPasswordLength: 128,
@@ -69,8 +72,8 @@ export function createAuthOptions(input: {
       },
     },
     emailVerification: {
-      sendOnSignUp: true,
-      sendOnSignIn: true,
+      sendOnSignUp: !openTestRegistration,
+      sendOnSignIn: !openTestRegistration,
       autoSignInAfterVerification: false,
       ...(input.verificationExpiresIn != null ? { expiresIn: input.verificationExpiresIn } : {}),
       sendVerificationEmail: async ({ user, url }) => {
@@ -110,7 +113,7 @@ export function createAuthOptions(input: {
           });
         }
 
-        const allowedEmail = assertPilotEmail(email);
+        const allowedEmail = assertPilotEmail(email, openTestRegistration);
 
         return {
           context: {
@@ -128,7 +131,7 @@ export function createAuthOptions(input: {
       user: {
         create: {
           before: async (user) => {
-            const email = assertPilotEmail(user.email);
+            const email = assertPilotEmail(user.email, openTestRegistration);
             return { data: { ...user, email } };
           },
         },

@@ -7,7 +7,7 @@ import { AUTH_MESSAGES, mapAuthError } from "@/lib/auth/messages";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { signUpSchema } from "@/lib/validation/identity";
 
-export function SignUpForm() {
+export function SignUpForm({ openTestRegistration = false }: { openTestRegistration?: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -31,7 +31,7 @@ export function SignUpForm() {
       name: parsed.data.name,
       email: parsed.data.email,
       password: parsed.data.password,
-      callbackURL: "/verificar-email",
+      callbackURL: openTestRegistration ? "/entrar" : "/verificar-email",
     });
     setPending(false);
 
@@ -40,12 +40,13 @@ export function SignUpForm() {
       return;
     }
 
-    router.push("/verificar-email?enviado=1");
+    router.push(openTestRegistration ? "/entrar?cadastro=1" : "/verificar-email?enviado=1");
   }
 
   return (
     <form action={onSubmit} className="space-y-4">
       {error ? <Alert>{error}</Alert> : null}
+      {openTestRegistration ? <Alert tone="warning">Ambiente de testes. Utilize somente informações de pacientes fictícios.</Alert> : null}
       <Field htmlFor="name" label="Nome">
         <Input autoComplete="name" id="name" name="name" required />
       </Field>

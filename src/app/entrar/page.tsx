@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redefinida?: string }>;
+  searchParams: Promise<{ redefinida?: string; cadastro?: string }>;
 }) {
   const session = await getSession();
 
@@ -32,8 +32,9 @@ export default async function SignInPage({
       }
       title="Entre na sua conta"
     >
+      {params.cadastro ? <Alert tone="success">Conta criada. Entre com seu e-mail e senha.</Alert> : null}
       {params.redefinida ? <Alert tone="success">{AUTH_MESSAGES.resetDone}</Alert> : null}
-      <div className={params.redefinida ? "mt-4" : undefined}>
+      <div className={params.redefinida || params.cadastro ? "mt-4" : undefined}>
         <SignInForm />
       </div>
     </AuthShell>

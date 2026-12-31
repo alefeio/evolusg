@@ -60,3 +60,10 @@ export function readPilotRegistrationEnv(
     allowedEmails: parsePilotAllowedEmails(env.PILOT_ALLOWED_EMAILS),
   };
 }
+
+/** Temporary synthetic-data pilot. Fail closed unless explicitly enabled. */
+export function isOpenTestRegistration(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env.EVOLUSG_OPEN_TEST_REGISTRATION === "true";
+}
