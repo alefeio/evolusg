@@ -13,11 +13,12 @@ export default async function TestReportPage({params}:{params:Promise<{examId:st
  if(!isOpenTestRegistration())notFound();
  const {examId}=await params;
  let report;
- try{report=buildTestReport(await getExamDraft(examId,session.user.id),session.user.id);}
+ let patientId:string;
+ try{const exam=await getExamDraft(examId,session.user.id);patientId=exam.patientId;report=buildTestReport(exam,session.user.id);}
  catch{notFound();}
  return <div className="space-y-6">
   <PageHeader title="Revisar laudo de teste" description="Confira o documento a partir dos dados do exame salvo. O arquivo é exclusivamente para homologação com dados fictícios."/>
   <Link href={`/app/exames/${examId}`} className="text-sm font-semibold text-brand-blue-700">← Voltar e corrigir o exame</Link>
-  <TestReportReview examId={examId} {...report}/>
+  <TestReportReview examId={examId} patientId={patientId} {...report}/>
  </div>;
 }

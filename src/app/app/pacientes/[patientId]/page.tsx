@@ -5,6 +5,7 @@ import { getPatientDetail } from "@/lib/clinical/patient-service";
 import { EpisodeCreateForm } from "@/components/clinical/episode-create-form";
 import { ExamCreateForm } from "@/components/clinical/exam-create-form";
 import { Alert, Card, PageHeader } from "@/components/ui";
+import { isOpenTestRegistration } from "@/lib/pilot-registration";
 import { describeEpisode, displayCivilDate } from "@/lib/clinical/episode-display";
 
 export default async function PatientDetailPage({
@@ -22,8 +23,18 @@ export default async function PatientDetailPage({
 
   return (
     <div className="space-y-8">
-      <PageHeader description="Contexto gestacional e exames em rascunho." title={patient.fullName} />
+      <PageHeader description="Escolha o tipo de atendimento. O contexto gestacional é opcional." title={patient.fullName} />
 
+      <Card className="border-brand-blue-600/25">
+        <h2 className="text-lg font-semibold text-text-primary">Iniciar atendimento</h2>
+        <p className="mt-2 text-sm text-text-secondary">Selecione o tipo de ultrassonografia, sem criar uma gestação quando ela não se aplica.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {isOpenTestRegistration()?<Link className="rounded-xl border border-brand-blue-600 bg-surface-soft p-4 text-brand-navy-800 hover:bg-surface" href={`/app/pacientes/${patient.id}/exame-nao-gestacional`}><span className="block font-semibold">Exame não gestacional</span><span className="mt-1 block text-sm text-text-secondary">Preencher, revisar e gerar laudo de teste sem gestação.</span></Link>:null}
+          <a className="rounded-xl border border-border p-4 hover:bg-surface-soft" href="#gestacao"><span className="block font-semibold">Exame obstétrico</span><span className="mt-1 block text-sm text-text-secondary">Selecionar ou cadastrar contexto gestacional.</span></a>
+        </div>
+      </Card>
+
+      <div id="gestacao" className="scroll-mt-8">
       <Card>
         <h2 className="text-lg font-semibold text-text-primary">Contextos gestacionais cadastrados</h2>
         <p className="mt-2 text-sm text-text-secondary">
@@ -59,12 +70,13 @@ export default async function PatientDetailPage({
         )}
       </Card>
 
+      </div>
       <Card>
         <h2 className="text-lg font-semibold text-text-primary">
           Novo contexto gestacional
         </h2>
         <p className="mt-2 text-sm text-text-secondary">
-          Registre DUM, histórico obstétrico e datação pela primeira ultrassonografia.
+          Somente para atendimentos obstétricos: registre DUM, histórico e datação pela primeira ultrassonografia.
         </p>
         <div className="mt-4">
           <Alert tone="info">Este formulário cria um novo contexto. Ele não altera contextos nem exames anteriores.</Alert>

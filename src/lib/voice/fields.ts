@@ -2,7 +2,7 @@ import { z } from "zod";
 import { civilDayIndex } from "@/lib/clinical/growth/civil-date";
 import { explicitEpisodeSuggestions } from "./episode-explicit";
 
-export const scopes = ["patient", "episode", "examDate", "exam"] as const;
+export const scopes = ["patient", "episode", "examDate", "exam", "generalExam", "report"] as const;
 export type Scope = (typeof scopes)[number];
 type Field = { label: string; kind: "text" | "date" | "number" | "choice" | "checkbox"; choices?: Record<string,string>; min?: number; max?: number; integer?: boolean; maxLength?: number };
 const date = (label:string): Field => ({ label, kind:"date" });
@@ -14,6 +14,8 @@ export const fields: Record<Scope,Record<string, Field>> = {
  patient:{fullName:str("Nome da paciente fictícia",120),birthDate:date("Data de nascimento"),notes:str("Observações explícitas")},
  episode:{lmp:date("DUM"),gravidity:num("Gestações (G)",0,40,true),parity:num("Partos (P)",0,40,true),abortions:num("Abortos (A)",0,40,true),datingUltrasoundDate:date("Data da primeira ultrassonografia"),datingUltrasoundGaWeeks:num("IG da primeira USG em semanas",0,40,true),datingUltrasoundGaDays:num("IG da primeira USG em dias",0,6,true)},
  examDate:{examDate:date("Data do exame")},
+ generalExam:{examDate:date("Data do exame"),examType:str("Nome do exame",120),indication:str("Indicação explicitamente ditada"),technique:str("Técnica expressamente ditada"),findings:str("Descrição dos achados ditados"),conclusion:str("Conclusão explicitamente ditada pelo médico")},
+ report:{conclusion:str("Conclusão explicitamente ditada pelo médico")},
  exam:{
   examDate:date("Data do exame"),comorbidities:str("Comorbidades expressamente ditadas"),continuousMedications:str("Medicações expressamente ditadas"),
   lie:choice("Situação fetal",{LONGITUDINAL:"Longitudinal",TRANSVERSE:"Transversa"}),
@@ -54,6 +56,8 @@ export function validateSuggestions(scope:Scope, transcript:string, raw:unknown)
   if(f?.kind==="choice"||f?.kind==="checkbox")valid=valid&&Object.hasOwn(f.choices??{},val);
   if(f?.kind==="checkbox")valid=valid&&!/\b(?:não|nao|ausente|ausentes|sem|negativo|negativa)\b/i.test(s.evidence);
   if(f?.kind==="text")valid=valid&&val.length<=(f.maxLength??2000)&&val.length>0;
+  // Clinical narrative: verbatim excerpt only. Never let the model write or infer a diagnosis.
+  if((scope==="generalExam"||scope==="report")&&f?.kind==="text")valid=valid&&transcript.includes(val)&&s.evidence.includes(val);
   if(valid){accepted.push({...s,value:val});seen.add(key);}else{warnings.push("Uma sugestão inválida, duplicada ou sem evidência explícita foi descartada.");}
  }
  return {suggestions:accepted,warnings:[...new Set(warnings)].slice(0,10)};
