@@ -1,0 +1,4 @@
+# Landing page comercial
+Página pública em / e /conheca. O segundo endereço funciona mesmo com sessão autenticada; a raiz conserva redirecionamento de usuários autenticados para /app. A autenticação e o acesso /cadastro permanecem inalterados.
+Objetivo: captação de interesse e apresentação profissional a médicos; material expressa o fluxo e a visão de produto, sem prometer resultados clínicos, comercialização imediata, preços, depoimentos, certificações ou métricas não comprovados. CTA direciona ao contato comercial público de Alexandre Feio. Não envia mensagens automaticamente.
+Não altera o status de homologação, autorização de dados reais, regras clínicas, banco ou emissão de laudos. Mantenha os gates técnicos e clínicos antes de uma oferta contratual de funcionalidades ainda não liberadas. A imagem de interface é uma representação visual sem dados de pacientes.
