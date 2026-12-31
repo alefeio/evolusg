@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth/session";
+import { isOpenTestRegistration } from "@/lib/pilot-registration";
 import { createPatient } from "@/lib/clinical/patient-service";
 import { createPregnancyEpisode } from "@/lib/clinical/episode-service";
 import {
@@ -150,6 +151,7 @@ export async function saveExamDraftAction(
   try {
     const exam = await updateExamDraft(session.user.id, parsed.data);
     revalidatePath(`/app/exames/${exam.id}`);
+    if (formData.get("intent") === "review-report" && isOpenTestRegistration()) redirect(`/app/exames/${exam.id}/laudo`);
     return { ok: true, saved: snapshotFromExam(exam) };
   } catch (error) {
     if (error instanceof ClinicalAccessError || error instanceof DuctusAssessmentError) {
