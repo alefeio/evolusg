@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/auth/session";
+import { isOpenTestRegistration } from "@/lib/pilot-registration";
 import { getExamDraft } from "@/lib/clinical/exam-service";
 import { utcCivilDate } from "@/lib/clinical/growth/civil-date";
 import { ExamDraftForm } from "@/components/clinical/exam-draft-form";
@@ -46,6 +47,7 @@ export default async function ExamDraftPage({
 
       <Card>
         <ExamDraftForm
+          testReportEnabled={isOpenTestRegistration()}
           values={{
             examId: exam.id,
             comorbidities: exam.comorbidities,

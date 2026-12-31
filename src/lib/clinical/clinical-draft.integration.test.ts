@@ -10,6 +10,7 @@ import {
   updateExamDraft,
 } from "@/lib/clinical/exam-service";
 import { ClinicalAccessError } from "@/lib/clinical/ownership";
+import { buildTestReport } from "@/lib/document/exam-test-report";
 import { createId, now } from "@/lib/clinical/ids";
 import { ductusBlockIncluded, DuctusAssessmentError } from "@/lib/clinical/ductus-assessment";
 import type { UpdateExamDraftInput } from "@/lib/clinical/schemas";
@@ -145,6 +146,10 @@ describe.skipIf(!enabled)("Clinical draft ownership + persistence", () => {
       expect(reopened.continuousMedications).toBe("Ácido fólico");
       expect(reopened.uterineArteryRightNotch).toBe(true);
       expect(reopened.transducersUsed).toEqual([]);
+      const report=buildTestReport(reopened,ownerA);
+      expect(report.content.patientLabel).toBe(patient.fullName);
+      expect(report.content.sections.flatMap(s=>s.paragraphs)).toContain("DBP: 50 mm.");
+      expect(()=>buildTestReport(reopened,ownerB)).toThrow();
 
       const refined = await updateExamDraft(ownerA, {
         examId: exam.id,

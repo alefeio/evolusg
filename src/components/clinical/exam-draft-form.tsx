@@ -92,7 +92,7 @@ function num(value: number | null | undefined) {
   return value == null ? "" : String(value);
 }
 
-export function ExamDraftForm({ values }: { values: ExamDraftValues }) {
+export function ExamDraftForm({ values, testReportEnabled=false }: { values: ExamDraftValues; testReportEnabled?: boolean }) {
   const [state, action, pending] = useActionState(saveExamDraftAction, initial);
   const baseline = applySavedSnapshot(values, state.saved);
   const [lie, setLie] = useState<FetalLie | "">(
@@ -644,9 +644,10 @@ export function ExamDraftForm({ values }: { values: ExamDraftValues }) {
       </Section>
 
       <div className="sticky bottom-0 border-t border-border bg-background/95 py-4 backdrop-blur">
-        <Button pending={pending} type="submit">
-          Salvar exame
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button pending={pending} variant={testReportEnabled?"secondary":"primary"} type="submit">Salvar exame</Button>
+          {testReportEnabled?<Button pending={pending} type="submit" name="intent" value="review-report">Salvar e revisar laudo de teste</Button>:null}
+        </div>
       </div>
     </form>
   );
