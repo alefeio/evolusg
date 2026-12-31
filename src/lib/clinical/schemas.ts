@@ -16,8 +16,6 @@ const optionalTrimmed = z.preprocess(
   z.string().trim().max(2000).nullable(),
 );
 
-const optionalDate = z.preprocess(emptyToNull, z.coerce.date().nullable());
-
 const optionalCivilDate = z.preprocess(
   emptyToNull,
   z
@@ -81,17 +79,17 @@ export const createPatientSchema = z.object({
     .trim()
     .min(2, "Informe o nome da paciente.")
     .max(120, "O nome é longo demais."),
-  birthDate: optionalDate,
+  birthDate: optionalCivilDate,
   notes: optionalTrimmed,
 });
 
 export const createPregnancyEpisodeSchema = z.object({
   patientId: z.string().min(1),
-  lmp: optionalDate,
+  lmp: optionalCivilDate,
   gravidity: optionalNonNegInt,
   parity: optionalNonNegInt,
   abortions: optionalNonNegInt,
-  datingUltrasoundDate: optionalDate,
+  datingUltrasoundDate: optionalCivilDate,
   datingUltrasoundGaWeeks: optionalNonNegInt,
   datingUltrasoundGaDays: optionalGaDays,
 });

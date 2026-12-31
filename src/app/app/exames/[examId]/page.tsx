@@ -49,6 +49,7 @@ export default async function ExamDraftPage({
       {isOpenTestRegistration()?<AttendanceGuide stage="fill" notice="Registre os dados do exame e utilize Salvar e revisar laudo de teste."/>:null}
       <Card>
         <ExamDraftForm
+          key={exam.id}
           testReportEnabled={isOpenTestRegistration()}
           values={{
             examId: exam.id,
