@@ -36,6 +36,7 @@ export async function cookieHeadersFromResponse(response: Response) {
 
 export function createMemoryAuth(input?: {
   pilotEnabled?: boolean;
+  openTestRegistration?: boolean;
   allowedEmails?: string;
   verificationExpiresIn?: number;
   resetPasswordExpiresIn?: number;
@@ -62,6 +63,7 @@ export function createMemoryAuth(input?: {
       secret: "test-secret-test-secret-test-secret-32",
       baseURL: "http://localhost:3000",
       rateLimitEnabled: false,
+      openTestRegistration: input?.openTestRegistration,
       verificationExpiresIn: input?.verificationExpiresIn,
       resetPasswordExpiresIn: input?.resetPasswordExpiresIn,
     }),
