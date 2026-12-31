@@ -24,6 +24,6 @@ export async function POST(request:Request){
  try{
   if(parsed.data.mode==="audio")return reply({transcript:await transcribeAudio(parsed.data.audio,parsed.data.mediaType)});
   return reply(await extractFields(parsed.data.scope,parsed.data.text));
- }catch{return reply({error:"Não foi possível processar com a IA. Tente novamente ou preencha manualmente."},503);}
+ }catch(error){const message=error instanceof Error?error.message:"";const code=/^(GATEWAY_NOT_CONFIGURED|(?:TRANSCRIPTION|EXTRACTION)_HTTP_\d{3}|INVALID_MODEL_OUTPUT|TRANSCRIPTION_EMPTY)$/.test(message)?message:"VOICE_PROCESSING_FAILED";console.warn("voice_assistant",code);return reply({error:"Não foi possível processar com a IA. Tente novamente ou preencha manualmente."},503);}
  finally{endExportRequest(key);}
 }
