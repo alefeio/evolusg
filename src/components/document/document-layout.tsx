@@ -4,6 +4,10 @@ import {
   DocumentSection,
 } from "@/components/document/document-body";
 import { DocumentPage } from "@/components/document/document-page";
+import {
+  groupPageBlocks,
+  paginateDocument,
+} from "@/lib/document/pagination";
 import type { DemoDocumentContent } from "@/lib/professional/fixtures";
 import type { ProfessionalProfile } from "@/lib/professional/types";
 
@@ -11,11 +15,8 @@ import type { ProfessionalProfile } from "@/lib/professional/types";
  * Composição A4 do modelo demonstrativo.
  * Não conhece regras obstétricas, fórmulas ou interpretações.
  *
- * Paginação (TECH-01.1): split FIXO para a demo multipágina —
- * primeiras duas seções na página 1; demais na página 2.
- * Paginação dinâmica por medição de overflow NÃO está implementada.
- * É requisito obrigatório ANTES da emissão definitiva de documentos.
- * Não construir motor genérico de paginação nesta fundação.
+ * Paginação (TECH-02): dinâmica por estimativa de altura útil A4,
+ * compartilhada com exportação PDF/DOCX. Não usa contagem fixa de seções.
  */
 export function DocumentLayout({
   profile,
@@ -24,58 +25,38 @@ export function DocumentLayout({
   profile: ProfessionalProfile;
   content: DemoDocumentContent;
 }) {
-  // Split fixo da fixture multipágina (não mede altura real do conteúdo).
-  const [first, second, ...rest] = content.sections;
-  const pageCount = rest.length > 0 ? 2 : 1;
+  const paginated = paginateDocument(content, profile);
 
   return (
     <div className="document-layout flex flex-col gap-6" data-testid="document-layout">
-      <DocumentPage
-        documentTitle={content.documentTitle}
-        pageCount={pageCount}
-        pageNumber={1}
-        profile={profile}
-      >
-        <DocumentBody>
-          <DocumentPatientBlock
-            patientLabel={content.patientLabel}
-            patientMeta={content.patientMeta}
-          />
-          {first ? (
-            <DocumentSection title={first.title}>
-              {first.paragraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
+      {paginated.pages.map((page) => {
+        const grouped = groupPageBlocks(page.blocks);
+        return (
+          <DocumentPage
+            documentTitle={paginated.documentTitle}
+            key={page.pageNumber}
+            pageCount={paginated.pageCount}
+            pageNumber={page.pageNumber}
+            profile={profile}
+          >
+            <DocumentBody>
+              {grouped.patient ? (
+                <DocumentPatientBlock
+                  patientLabel={grouped.patient.patientLabel}
+                  patientMeta={grouped.patient.patientMeta}
+                />
+              ) : null}
+              {grouped.sections.map((section) => (
+                <DocumentSection key={`${page.pageNumber}-${section.title}`} title={section.title}>
+                  {section.paragraphs.map((paragraph, index) => (
+                    <p key={`${section.title}-${index}`}>{paragraph}</p>
+                  ))}
+                </DocumentSection>
               ))}
-            </DocumentSection>
-          ) : null}
-          {second ? (
-            <DocumentSection title={second.title}>
-              {second.paragraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </DocumentSection>
-          ) : null}
-        </DocumentBody>
-      </DocumentPage>
-
-      {pageCount > 1 ? (
-        <DocumentPage
-          documentTitle={content.documentTitle}
-          pageCount={pageCount}
-          pageNumber={2}
-          profile={profile}
-        >
-          <DocumentBody>
-            {rest.map((section) => (
-              <DocumentSection key={section.title} title={section.title}>
-                {section.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </DocumentSection>
-            ))}
-          </DocumentBody>
-        </DocumentPage>
-      ) : null}
+            </DocumentBody>
+          </DocumentPage>
+        );
+      })}
     </div>
   );
 }
