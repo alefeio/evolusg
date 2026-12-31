@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./evolusg-landing.module.css";
+import { PwaInstallButton } from "@/components/pwa/install-provider";
 
 const contact = "https://wa.me/5591985776798?text=Ol%C3%A1%21%20Sou%20m%C3%A9dico%28a%29%20e%20gostaria%20de%20conhecer%20o%20EvolUSG.";
 const icons = {
@@ -81,7 +82,7 @@ export function EvolusgLanding(){
      <div className={styles.heroCopy}><div className={styles.eyebrow}><span/> TECNOLOGIA PARA ULTRASSONOGRAFISTAS</div>
        <h1>Mais tempo para examinar.<br/><span>Menos tempo para digitar.</span></h1>
        <p className={styles.lead}>Conheça uma nova experiência de elaboração de laudos de ultrassonografia: voz, inteligência artificial, dados organizados e revisão médica em um único fluxo.</p>
-       <div className={styles.heroActions}><Contact label="Quero conhecer o EvolUSG"/><a href="#como-funciona" className={styles.secondaryButton}>Veja como funciona <span aria-hidden="true">↓</span></a></div>
+       <div className={styles.heroActions}><Contact label="Quero conhecer o EvolUSG"/><a href="#como-funciona" className={styles.secondaryButton}>Veja como funciona <span aria-hidden="true">↓</span></a></div><PwaInstallButton className="mt-3 max-w-sm"/>
        <div className={styles.heroNote}><Icon name="check" size={17}/> Idealizado para a rotina de quem realiza exames.</div>
      </div><WorkflowGraphic/>
    </div></section>
