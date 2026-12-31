@@ -34,3 +34,9 @@ nem versão de laudo persistida. Nenhuma migração nova.
   separar claramente exame em preenchimento, revisão e laudo emitido.
 - Isolamento de ambientes, desativação do cadastro de teste, controles de acesso,
   privacidade/LGPD e validação do processamento de voz/IA antes de dados reais.
+
+## Fluxo não gestacional e assistente de encerramento (31/12/2026)
+
+A paciente não precisa ter episódio de gestação para acessar "Exame não gestacional" na ficha. Durante a homologação fictícia, o formulário avulso permite registrar tipo/data, indicação, técnica, achados expressamente descritos e conclusão do médico. É possível ditar por voz ou texto; a IA só sugere narrativa que seja trecho literal da transcrição. O assistente de etapas usa estados reais da interface (preencher, revisar, gerar e encerrar), sem inferência clínica. O fluxo obstétrico permanece vinculado ao episódio e agora também permite ditar a conclusão.
+
+A exportação não gestacional revalida sessão, propriedade da paciente, origem, revisão humana e esquema; o documento sempre mantém a marca sem validade clínica e sem assinatura. Não cria uma gravidez artificial, não altera o banco compartilhado nem presume achados. O exame avulso existe apenas durante a página de teste e o arquivo baixado; não há persistência no histórico nem emissão clínica. A persistência e o encerramento definitivo versionado exigem migração no banco apropriado, isolamento validado e aprovação clínica das regras e modelos. Não usar dados reais.

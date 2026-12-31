@@ -5,6 +5,7 @@ import { isOpenTestRegistration } from "@/lib/pilot-registration";
 import { getExamDraft } from "@/lib/clinical/exam-service";
 import { utcCivilDate } from "@/lib/clinical/growth/civil-date";
 import { ExamDraftForm } from "@/components/clinical/exam-draft-form";
+import { AttendanceGuide } from "@/components/clinical/attendance-guide";
 import { Card, PageHeader } from "@/components/ui";
 
 function dateOnly(value: Date | null) {
@@ -45,6 +46,7 @@ export default async function ExamDraftPage({
         Voltar para a paciente
       </Link>
 
+      {isOpenTestRegistration()?<AttendanceGuide stage="fill" notice="Registre os dados do exame e utilize Salvar e revisar laudo de teste."/>:null}
       <Card>
         <ExamDraftForm
           testReportEnabled={isOpenTestRegistration()}

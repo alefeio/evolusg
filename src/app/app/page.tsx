@@ -17,8 +17,7 @@ export default async function AppHomePage() {
         <Card>
           <h2 className="text-lg font-semibold text-text-primary">Fluxo clínico</h2>
           <p className="mt-3 text-sm leading-6 text-text-secondary">
-            Paciente → gestação → exame obstétrico com Doppler (rascunho). Somente
-            dados fictícios.
+            Paciente → tipo de exame → preenchimento → revisão → laudo de teste. A gestação é exigida somente para o exame obstétrico. Somente dados fictícios.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link href="/app/pacientes">
