@@ -23,14 +23,14 @@ export default async function PatientDetailPage({
 
   return (
     <div className="space-y-8">
-      <PageHeader description="Escolha o tipo de atendimento. O contexto gestacional é opcional." title={patient.fullName} />
+      <PageHeader description="Escolha como registrar a ultrassonografia obstétrica. O contexto gestacional é opcional." title={patient.fullName} />
 
       <Card className="border-brand-blue-600/25">
         <h2 className="text-lg font-semibold text-text-primary">Iniciar atendimento</h2>
-        <p className="mt-2 text-sm text-text-secondary">Selecione o tipo de ultrassonografia, sem criar uma gestação quando ela não se aplica.</p>
+        <p className="mt-2 text-sm text-text-secondary">O exame pode ser registrado com contexto gestacional cadastrado ou sem esse histórico.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {isOpenTestRegistration()?<Link className="rounded-xl border border-brand-blue-600 bg-surface-soft p-4 text-brand-navy-800 hover:bg-surface" href={`/app/pacientes/${patient.id}/exame-nao-gestacional`}><span className="block font-semibold">Exame não gestacional</span><span className="mt-1 block text-sm text-text-secondary">Preencher, revisar e gerar laudo de teste sem gestação.</span></Link>:null}
-          <a className="rounded-xl border border-border p-4 hover:bg-surface-soft" href="#gestacao"><span className="block font-semibold">Exame obstétrico</span><span className="mt-1 block text-sm text-text-secondary">Selecionar ou cadastrar contexto gestacional.</span></a>
+          {isOpenTestRegistration()?<Link className="rounded-xl border border-brand-blue-600 bg-surface-soft p-4 text-brand-navy-800 hover:bg-surface" href={`/app/pacientes/${patient.id}/exame-sem-contexto`}><span className="block font-semibold">Ultrassonografia sem contexto</span><span className="mt-1 block text-sm text-text-secondary">Registrar os dados deste exame obstétrico, sem cadastrar histórico gestacional.</span></Link>:null}
+          <a className="rounded-xl border border-border p-4 hover:bg-surface-soft" href="#gestacao"><span className="block font-semibold">Ultrassonografia com contexto</span><span className="mt-1 block text-sm text-text-secondary">Selecionar ou cadastrar contexto gestacional.</span></a>
         </div>
       </Card>
 

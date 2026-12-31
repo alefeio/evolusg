@@ -112,7 +112,11 @@ export async function createExamAction(
   const session = await requireSession();
   const parsed = createExamSchema.safeParse(formDataToObject(formData));
   if (!parsed.success) {
-    return { ok: false, error: "Selecione paciente e gestação." };
+    return {
+      ok: false,
+      error: "Confira a gestação selecionada e a data do exame.",
+      fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
   }
 
   try {

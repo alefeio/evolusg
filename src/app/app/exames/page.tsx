@@ -10,7 +10,7 @@ export default async function ExamsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        description="Exames obstétricos salvos: abra um exame, revise e gere o laudo de teste. Exames não gestacionais de teste começam na ficha da paciente."
+        description="Exames obstétricos salvos: abra um exame, revise e gere o laudo de teste. Exames obstétricos sem contexto gestacional cadastrado começam na ficha da paciente."
         title="Exames"
       />
 

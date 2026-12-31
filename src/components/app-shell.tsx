@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button, cn } from "@/components/ui";
 import { SignOutButton } from "@/components/sign-out-button";
+import { PwaInstallButton, PwaUpdateNotice } from "@/components/pwa/install-provider";
 
 const navItems = [
   { href: "/app", label: "Início" },
@@ -100,6 +101,7 @@ export function AppShell({
         </div>
         <div className="flex flex-1 flex-col px-3 py-4">
           <NavLinks />
+          <PwaInstallButton dark className="mt-3" />
           <div className="mt-auto space-y-3 border-t border-white/10 px-2 pt-4">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-text-on-dark">{userName}</p>
@@ -147,12 +149,13 @@ export function AppShell({
               onClick={closeMenu}
               type="button"
             />
-            <div className="absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col bg-brand-navy-950 text-text-on-dark shadow-[var(--shadow-elevated)]">
+            <div className="absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col overflow-y-auto bg-brand-navy-950 text-text-on-dark shadow-[var(--shadow-elevated)]">
               <div className="border-b border-white/10 m-0 p-0">
                 <BrandLogo href="/app" size="sm" />
               </div>
               <div className="flex flex-1 flex-col px-3 py-4">
                 <NavLinks onNavigate={closeMenu} />
+                <PwaInstallButton dark className="mt-3" />
                 <div className="mt-auto space-y-3 border-t border-white/10 px-2 pt-4">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{userName}</p>
@@ -165,7 +168,7 @@ export function AppShell({
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10"><PwaUpdateNotice />{children}</main>
       </div>
     </div>
   );

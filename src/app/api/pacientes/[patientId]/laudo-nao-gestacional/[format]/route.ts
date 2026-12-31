@@ -21,7 +21,7 @@ export async function POST(request:Request,{params}:{params:Promise<{patientId:s
  if(format!=="pdf"&&format!=="docx")return fail("Formato inválido.",400);
  const body=await readRequestBodyLimited(request,64_000);if(!body.ok)return fail("Dados maiores que o limite.",413);
  let parsed;try{parsed=schema.safeParse(JSON.parse(body.text));}catch{return fail("Dados inválidos.",400);}
- if(!parsed.success)return fail("Confira os dados fictícios, data, achados, conclusão e revisão.",400);
+ if(!parsed.success)return fail("Confira os dados fictícios, data, referência de idade gestacional, achados, conclusão e revisão.",400);
  const key="test-report:"+session.user.id;
  if(!beginExportRequest(key).ok)return fail("Aguarde um momento antes de repetir.",429);
  try{
@@ -30,7 +30,7 @@ export async function POST(request:Request,{params}:{params:Promise<{patientId:s
   const report=buildGeneralTestReport(patient,session.user.id,parsed.data.exam);
   const bytes=format==="pdf"?await renderDemoPdf(report):await renderDemoDocx(report);
   if(!(format==="pdf"?isPdfBuffer(bytes):isDocxBuffer(bytes)))return fail("Não foi possível gerar o documento.",500);
-  return new NextResponse(Buffer.from(bytes),{status:200,headers:{...headers,"content-type":format==="pdf"?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document","content-disposition":`attachment; filename="evolusg-laudo-nao-gestacional-de-teste.${format}"`}});
+  return new NextResponse(Buffer.from(bytes),{status:200,headers:{...headers,"content-type":format==="pdf"?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document","content-disposition":`attachment; filename="evolusg-laudo-sem-contexto-de-teste.${format}"`}});
  }catch{return fail("Não foi possível gerar o documento.",500);}
  finally{endExportRequest(key);}
 }

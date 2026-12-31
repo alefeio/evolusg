@@ -1,6 +1,7 @@
 "use client";
 
 import { VoiceAssist } from "@/components/clinical/voice-assist";
+import { preserveFormSubmit } from "@/components/clinical/preserve-form-submit";
 
 import { displayDatingAge } from "@/lib/clinical/episode-display";
 import { useActionState, useMemo, useState } from "react";
@@ -92,9 +93,36 @@ function num(value: number | null | undefined) {
   return value == null ? "" : String(value);
 }
 
+function extraFields(baseline: ExamDraftValues) {
+  return {
+    comorbidities: baseline.comorbidities ?? "",
+    continuousMedications: baseline.continuousMedications ?? "",
+    transducersUsed: [...baseline.transducersUsed],
+    presentation: baseline.fetus.presentation ?? "",
+    spineSide: baseline.fetus.spineSide ?? "",
+    cephalicPoleSide: baseline.fetus.cephalicPoleSide ?? "",
+    heartRateBpm: num(baseline.fetus.heartRateBpm),
+    bodyMovementsPresent: presenceToCheckbox(baseline.fetus.bodyMovementsPresent),
+    swallowingPresent: presenceToCheckbox(baseline.fetus.swallowingPresent),
+    uterineArteryRightNotch: presenceToCheckbox(baseline.uterineArteryRightNotch),
+    uterineArteryLeftNotch: presenceToCheckbox(baseline.uterineArteryLeftNotch),
+    placentaLocation: baseline.placentaLocation ?? "",
+    placentaGrade: baseline.placentaGrade ?? "",
+    amnioticValue: num(baseline.amnioticValue),
+  };
+}
+
 export function ExamDraftForm({ values, testReportEnabled=false }: { values: ExamDraftValues; testReportEnabled?: boolean }) {
-  const [state, action, pending] = useActionState(saveExamDraftAction, initial);
-  const baseline = applySavedSnapshot(values, state.saved);
+  const baseline = values;
+  const [extra,setExtra] = useState(() => extraFields(baseline));
+  function updateExtra<K extends keyof ReturnType<typeof extraFields>>(key: K, value: ReturnType<typeof extraFields>[K]) {
+    setExtra(old => ({ ...old, [key]: value }));
+  }
+  function addTransducer(value: string, checked: boolean) {
+    setExtra(old => ({ ...old, transducersUsed: checked
+      ? [...new Set([...old.transducersUsed, value])]
+      : old.transducersUsed.filter(item => item !== value) }));
+  }
   const [lie, setLie] = useState<FetalLie | "">(
     (baseline.fetus.lie as FetalLie | null) ?? "",
   );
@@ -119,6 +147,25 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
   const [acMm, setAcMm] = useState(num(baseline.fetus.abdominalCircumferenceMm));
   const [flMm, setFlMm] = useState(num(baseline.fetus.femurLengthMm));
   const [examDate, setExamDate] = useState(baseline.examDate ?? "");
+  const [state, action, pending] = useActionState(async (previous: ActionState, formData: FormData) => {
+    const result = await saveExamDraftAction(previous, formData);
+    if (result.ok && result.saved) {
+      // Apply the exact persisted snapshot only on success. A failed save
+      // must not remount/reset any handwritten or dictated observations.
+      const saved = applySavedSnapshot(values,result.saved);
+      setExtra(extraFields(saved));
+      setLie((saved.fetus.lie as FetalLie | null) ?? "");
+      setRightPi(num(saved.uterineArteryRightPi)); setLeftPi(num(saved.uterineArteryLeftPi));
+      setUmbilicalPi(num(saved.fetus.umbilicalArteryPi)); setMcaPi(num(saved.fetus.middleCerebralArteryPi));
+      setAmnioticMethod(saved.amnioticMethod ?? "");
+      setDuctusAssessed(ductusBlockIncluded(saved.fetus.ductusVenosusAssessed,saved.fetus.ductusVenosusPi));
+      setDuctusPi(num(saved.fetus.ductusVenosusPi));
+      setBpdMm(num(saved.fetus.biparietalDiameterMm)); setHcMm(num(saved.fetus.headCircumferenceMm));
+      setAcMm(num(saved.fetus.abdominalCircumferenceMm)); setFlMm(num(saved.fetus.femurLengthMm));
+      setExamDate(saved.examDate ?? "");
+    }
+    return result;
+  }, initial);
 
   const meanPi = useMemo(
     () =>
@@ -161,13 +208,14 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
     growth.efw.status === "OK" ? `${growth.efw.displayWeightGrams} g` : "Indisponível";
 
   return (
-    <form key={baseline.revision} action={action} className="space-y-8">
+    <form action={action} onSubmit={event=>preserveFormSubmit(event,action)} className="space-y-8">
       <input name="examId" type="hidden" value={values.examId} />
+      <fieldset disabled={pending} className="min-w-0 space-y-8">
 
       {state.ok ? (
         <Alert tone="success">Exame salvo. Status: em preenchimento.</Alert>
       ) : null}
-      {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+      {state.error ? <Alert tone="error">{state.error} Os valores preenchidos foram mantidos.</Alert> : null}
 
       <VoiceAssist scope="exam" applyControlled={(s)=>{
         switch(s.field){
@@ -183,6 +231,13 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
           case "abdominalCircumferenceMm":setAcMm(s.value);return true;
           case "femurLengthMm":setFlMm(s.value);return true;
           case "amnioticMethod":setAmnioticMethod(s.value);return true;
+          case "transducersUsed":addTransducer(s.value,true);return true;
+          case "bodyMovementsPresent":case "swallowingPresent":case "uterineArteryRightNotch":case "uterineArteryLeftNotch":
+            if(s.value!=="true")return false;
+            updateExtra(s.field,true);return true;
+          case "comorbidities":case "continuousMedications":case "presentation":case "spineSide":
+          case "cephalicPoleSide":case "heartRateBpm":case "placentaLocation":case "placentaGrade":case "amnioticValue":
+            updateExtra(s.field,s.value);return true;
           default:return false;
         }
       }}/>
@@ -215,7 +270,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
             </span>
           </p>
         </div>
-        <Field htmlFor="examDate" label="Data do exame">
+        <Field error={state.fieldErrors?.examDate?.[0]} htmlFor="examDate" label="Data do exame">
           <Input
             id="examDate"
             name="examDate"
@@ -224,9 +279,10 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
             value={examDate}
           />
         </Field>
-        <Field htmlFor="comorbidities" label="Comorbidades (neste exame)">
+        <Field error={state.fieldErrors?.comorbidities?.[0]} htmlFor="comorbidities" label="Comorbidades (neste exame)">
           <Input
-            defaultValue={baseline.comorbidities ?? ""}
+            value={extra.comorbidities}
+              onChange={event => updateExtra("comorbidities", event.target.value)}
             id="comorbidities"
             name="comorbidities"
           />
@@ -236,7 +292,8 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
           label="Medicações de uso contínuo (neste exame)"
         >
           <Input
-            defaultValue={baseline.continuousMedications ?? ""}
+            value={extra.continuousMedications}
+              onChange={event => updateExtra("continuousMedications", event.target.value)}
             id="continuousMedications"
             name="continuousMedications"
           />
@@ -250,9 +307,8 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
           </legend>
           <label className="flex items-center gap-2 text-sm text-text-primary">
             <input
-              defaultChecked={baseline.transducersUsed.includes(
-                "CONVEX_MULTIFREQUENCY",
-              )}
+              checked={extra.transducersUsed.includes("CONVEX_MULTIFREQUENCY")}
+              onChange={event=>addTransducer("CONVEX_MULTIFREQUENCY",event.target.checked)}
               name="transducersUsed"
               type="checkbox"
               value="CONVEX_MULTIFREQUENCY"
@@ -261,7 +317,8 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
           </label>
           <label className="flex items-center gap-2 text-sm text-text-primary">
             <input
-              defaultChecked={baseline.transducersUsed.includes("ENDOCAVITARY")}
+              checked={extra.transducersUsed.includes("ENDOCAVITARY")}
+              onChange={event=>addTransducer("ENDOCAVITARY",event.target.checked)}
               name="transducersUsed"
               type="checkbox"
               value="ENDOCAVITARY"
@@ -277,7 +334,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
 
       <Section title="3. Vitalidade / posição fetal">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field htmlFor="lie" label="Situação">
+          <Field error={state.fieldErrors?.lie?.[0]} htmlFor="lie" label="Situação">
             <select
               className={selectClass}
               id="lie"
@@ -292,10 +349,11 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
               <option value="TRANSVERSE">Transversa</option>
             </select>
           </Field>
-          <Field htmlFor="presentation" label="Apresentação">
+          <Field error={state.fieldErrors?.presentation?.[0]} htmlFor="presentation" label="Apresentação">
             <select
               className={selectClass}
-              defaultValue={baseline.fetus.presentation ?? ""}
+              value={extra.presentation}
+              onChange={event => updateExtra("presentation", event.target.value)}
               id="presentation"
               name="presentation"
             >
@@ -306,10 +364,11 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
             </select>
           </Field>
           {showSpineField(lieValue) ? (
-            <Field htmlFor="spineSide" label="Dorso">
+            <Field error={state.fieldErrors?.spineSide?.[0]} htmlFor="spineSide" label="Dorso">
               <select
                 className={selectClass}
-                defaultValue={baseline.fetus.spineSide ?? ""}
+                value={extra.spineSide}
+              onChange={event => updateExtra("spineSide", event.target.value)}
                 id="spineSide"
                 name="spineSide"
               >
@@ -323,10 +382,11 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
             <input name="spineSide" type="hidden" value="" />
           )}
           {showCephalicPoleField(lieValue) ? (
-            <Field htmlFor="cephalicPoleSide" label="Polo cefálico">
+            <Field error={state.fieldErrors?.cephalicPoleSide?.[0]} htmlFor="cephalicPoleSide" label="Polo cefálico">
               <select
                 className={selectClass}
-                defaultValue={baseline.fetus.cephalicPoleSide ?? ""}
+                value={extra.cephalicPoleSide}
+              onChange={event => updateExtra("cephalicPoleSide", event.target.value)}
                 id="cephalicPoleSide"
                 name="cephalicPoleSide"
               >
@@ -340,9 +400,10 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
           )}
         </div>
 
-        <Field htmlFor="heartRateBpm" label="BCF (bpm)">
+        <Field error={state.fieldErrors?.heartRateBpm?.[0]} htmlFor="heartRateBpm" label="BCF (bpm)">
           <Input
-            defaultValue={num(baseline.fetus.heartRateBpm)}
+            value={extra.heartRateBpm}
+              onChange={event => updateExtra("heartRateBpm", event.target.value)}
             id="heartRateBpm"
             name="heartRateBpm"
             type="number"
@@ -354,7 +415,8 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
 
         <label className="flex items-center gap-2 text-sm text-text-primary">
           <input
-            defaultChecked={presenceToCheckbox(baseline.fetus.bodyMovementsPresent)}
+            checked={extra.bodyMovementsPresent}
+            onChange={event => updateExtra("bodyMovementsPresent",event.target.checked)}
             name="bodyMovementsPresent"
             type="checkbox"
             value="true"
@@ -363,7 +425,8 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
         </label>
         <label className="flex items-center gap-2 text-sm text-text-primary">
           <input
-            defaultChecked={presenceToCheckbox(baseline.fetus.swallowingPresent)}
+            checked={extra.swallowingPresent}
+            onChange={event => updateExtra("swallowingPresent",event.target.checked)}
             name="swallowingPresent"
             type="checkbox"
             value="true"
@@ -380,7 +443,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
           Artérias uterinas
         </h3>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field htmlFor="uterineArteryRightPi" label="IP direita">
+          <Field error={state.fieldErrors?.uterineArteryRightPi?.[0]} htmlFor="uterineArteryRightPi" label="IP direita">
             <Input
               id="uterineArteryRightPi"
               name="uterineArteryRightPi"
@@ -390,7 +453,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
               value={rightPi}
             />
           </Field>
-          <Field htmlFor="uterineArteryLeftPi" label="IP esquerda">
+          <Field error={state.fieldErrors?.uterineArteryLeftPi?.[0]} htmlFor="uterineArteryLeftPi" label="IP esquerda">
             <Input
               id="uterineArteryLeftPi"
               name="uterineArteryLeftPi"
@@ -410,7 +473,8 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
         </p>
         <label className="flex items-center gap-2 text-sm">
           <input
-            defaultChecked={presenceToCheckbox(baseline.uterineArteryRightNotch)}
+            checked={extra.uterineArteryRightNotch}
+            onChange={event => updateExtra("uterineArteryRightNotch",event.target.checked)}
             name="uterineArteryRightNotch"
             type="checkbox"
             value="true"
@@ -419,7 +483,8 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input
-            defaultChecked={presenceToCheckbox(baseline.uterineArteryLeftNotch)}
+            checked={extra.uterineArteryLeftNotch}
+            onChange={event => updateExtra("uterineArteryLeftNotch",event.target.checked)}
             name="uterineArteryLeftNotch"
             type="checkbox"
             value="true"
@@ -431,7 +496,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
           Doppler fetal
         </h3>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field htmlFor="umbilicalArteryPi" label="IP umbilical">
+          <Field error={state.fieldErrors?.umbilicalArteryPi?.[0]} htmlFor="umbilicalArteryPi" label="IP umbilical">
             <Input
               id="umbilicalArteryPi"
               name="umbilicalArteryPi"
@@ -441,7 +506,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
               value={umbilicalPi}
             />
           </Field>
-          <Field htmlFor="middleCerebralArteryPi" label="IP ACM">
+          <Field error={state.fieldErrors?.middleCerebralArteryPi?.[0]} htmlFor="middleCerebralArteryPi" label="IP ACM">
             <Input
               id="middleCerebralArteryPi"
               name="middleCerebralArteryPi"
@@ -499,7 +564,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
 
       <Section title="5. Biometria fetal">
         <div className="space-y-4">
-          <Field htmlFor="biparietalDiameterMm" label="DBP (mm)">
+          <Field error={state.fieldErrors?.biparietalDiameterMm?.[0]} htmlFor="biparietalDiameterMm" label="DBP (mm)">
             <Input
               id="biparietalDiameterMm"
               name="biparietalDiameterMm"
@@ -509,7 +574,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
               value={bpdMm}
             />
           </Field>
-          <Field htmlFor="headCircumferenceMm" label="CC (mm)">
+          <Field error={state.fieldErrors?.headCircumferenceMm?.[0]} htmlFor="headCircumferenceMm" label="CC (mm)">
             <Input
               id="headCircumferenceMm"
               name="headCircumferenceMm"
@@ -520,7 +585,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
             />
           </Field>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-            <Field htmlFor="abdominalCircumferenceMm" label="CA (mm)">
+            <Field error={state.fieldErrors?.abdominalCircumferenceMm?.[0]} htmlFor="abdominalCircumferenceMm" label="CA (mm)">
               <Input
                 id="abdominalCircumferenceMm"
                 name="abdominalCircumferenceMm"
@@ -537,7 +602,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
               </span>
             </p>
           </div>
-          <Field htmlFor="femurLengthMm" label="CF (mm)">
+          <Field error={state.fieldErrors?.femurLengthMm?.[0]} htmlFor="femurLengthMm" label="CF (mm)">
             <Input
               id="femurLengthMm"
               name="femurLengthMm"
@@ -577,10 +642,11 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
 
       <Section title="6. Placenta">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field htmlFor="placentaLocation" label="Localização">
+          <Field error={state.fieldErrors?.placentaLocation?.[0]} htmlFor="placentaLocation" label="Localização">
             <select
               className={selectClass}
-              defaultValue={baseline.placentaLocation ?? ""}
+              value={extra.placentaLocation}
+              onChange={event => updateExtra("placentaLocation", event.target.value)}
               id="placentaLocation"
               name="placentaLocation"
             >
@@ -591,10 +657,11 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
               <option value="LATERAL">Lateral</option>
             </select>
           </Field>
-          <Field htmlFor="placentaGrade" label="Grau">
+          <Field error={state.fieldErrors?.placentaGrade?.[0]} htmlFor="placentaGrade" label="Grau">
             <select
               className={selectClass}
-              defaultValue={baseline.placentaGrade ?? ""}
+              value={extra.placentaGrade}
+              onChange={event => updateExtra("placentaGrade", event.target.value)}
               id="placentaGrade"
               name="placentaGrade"
             >
@@ -609,7 +676,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
       </Section>
 
       <Section title="7. Líquido amniótico">
-        <Field htmlFor="amnioticMethod" label="Método">
+        <Field error={state.fieldErrors?.amnioticMethod?.[0]} htmlFor="amnioticMethod" label="Método">
           <select
             className={selectClass}
             id="amnioticMethod"
@@ -625,10 +692,12 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
         {amnioticMethod ? (
           <Field
             htmlFor="amnioticValue"
+            error={state.fieldErrors?.amnioticValue?.[0]}
             label={amnioticMethod === "MBV" ? "Valor MBV" : "Valor ILA"}
           >
             <Input
-              defaultValue={num(baseline.amnioticValue)}
+              value={extra.amnioticValue}
+              onChange={event => updateExtra("amnioticValue", event.target.value)}
               id="amnioticValue"
               name="amnioticValue"
               step="0.1"
@@ -649,6 +718,7 @@ export function ExamDraftForm({ values, testReportEnabled=false }: { values: Exa
           {testReportEnabled?<Button pending={pending} type="submit" name="intent" value="review-report">Salvar e revisar laudo de teste</Button>:null}
         </div>
       </div>
+      </fieldset>
     </form>
   );
 }

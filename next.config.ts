@@ -15,6 +15,22 @@ const nextConfig: NextConfig = {
       "./public/fixtures/demo-professional-mark.png",
     ],
   },
+  async headers() {
+    // No clinical or authentication response is cacheable at browser/CDN level.
+    const privateHeaders = [
+      { key: "Cache-Control", value: "private, no-store, no-cache, max-age=0, must-revalidate" },
+      { key: "Vercel-CDN-Cache-Control", value: "no-store" },
+    ];
+    return [
+      { source: "/sw.js", headers: [
+        { key: "Cache-Control", value: "no-store, max-age=0" },
+        { key: "Service-Worker-Allowed", value: "/" },
+      ] },
+      { source: "/app/:path*", headers: privateHeaders },
+      { source: "/api/:path*", headers: privateHeaders },
+      ...["/entrar","/cadastro","/verificar-email","/esqueci-senha","/redefinir-senha","/reset-password/:path*"].map(source=>({source,headers:privateHeaders})),
+    ];
+  },
   async rewrites() {
     return [
       {

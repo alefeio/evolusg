@@ -1,13 +1,15 @@
 "use client";
 
 import { VoiceAssist } from "@/components/clinical/voice-assist";
+import { preserveFormSubmit } from "@/components/clinical/preserve-form-submit";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   createExamAction,
   type ActionState,
 } from "@/lib/clinical/actions";
 import { Alert, Button, Field, Input } from "@/components/ui";
+import type { Suggestion } from "@/lib/voice/fields";
 
 const initial: ActionState = { ok: false };
 
@@ -22,6 +24,17 @@ export function ExamCreateForm({
   episodes: Array<{ id: string; label: string }>;
 }) {
   const [state, action, pending] = useActionState(createExamAction, initial);
+  const [date, setDate] = useState("");
+  const [selected, setSelected] = useState("");
+  // When there is only one context, preselect it. If the list later changes,
+  // preserve an explicit valid choice and require selection if ambiguous.
+  const episodeId = episodes.some(episode => episode.id === selected)
+    ? selected : episodes.length === 1 ? episodes[0].id : "";
+  function apply(suggestion: Suggestion) {
+    if (suggestion.field !== "examDate") return false;
+    setDate(suggestion.value);
+    return true;
+  }
 
   if (episodes.length === 0) {
     return (
@@ -32,17 +45,19 @@ export function ExamCreateForm({
   }
 
   return (
-    <form action={action} className="space-y-5">
-      <VoiceAssist scope="examDate" />
+    <form action={action} onSubmit={event=>preserveFormSubmit(event,action)} className="space-y-5">
       <input name="patientId" type="hidden" value={patientId} />
-      {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+      <fieldset disabled={pending} className="min-w-0 space-y-5">
+      <VoiceAssist scope="examDate" applyControlled={apply} />
+      {state.error ? <Alert tone="error">{state.error} Os valores preenchidos foram mantidos.</Alert> : null}
 
-      <Field htmlFor="pregnancyEpisodeId" label="Gestação" hint="Selecione o contexto correto. O vínculo será preservado no exame.">
+      <Field error={state.fieldErrors?.pregnancyEpisodeId?.[0]} htmlFor="pregnancyEpisodeId" label="Gestação" hint="Selecione o contexto correto. O vínculo será preservado no exame.">
         <select
           className={selectClass}
-          defaultValue={episodes.length === 1 ? episodes[0]?.id : ""}
+          value={episodeId}
+          onChange={e => setSelected(e.target.value)}
+          aria-invalid={Boolean(state.fieldErrors?.pregnancyEpisodeId)}
           id="pregnancyEpisodeId"
-          key={episodes.map((episode) => episode.id).join("|")}
           name="pregnancyEpisodeId"
           required
         >
@@ -55,8 +70,8 @@ export function ExamCreateForm({
         </select>
       </Field>
 
-      <Field htmlFor="examDate" label="Data do exame">
-        <Input id="examDate" name="examDate" type="date" />
+      <Field htmlFor="examDate" label="Data do exame" error={state.fieldErrors?.examDate?.[0]}>
+        <Input value={date} onChange={e => setDate(e.target.value)} invalid={Boolean(state.fieldErrors?.examDate)} id="examDate" name="examDate" type="date" />
       </Field>
 
       <p className="text-sm text-text-secondary">
@@ -66,6 +81,7 @@ export function ExamCreateForm({
       <Button pending={pending} type="submit">
         Novo exame
       </Button>
+      </fieldset>
     </form>
   );
 }

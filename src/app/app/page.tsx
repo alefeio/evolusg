@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/auth/session";
 import { Button, Card, PageHeader } from "@/components/ui";
+import { PwaInstallButton } from "@/components/pwa/install-provider";
 
 export default async function AppHomePage() {
   const session = await requireSession();
@@ -13,11 +14,12 @@ export default async function AppHomePage() {
         title={`Olá, ${session.user.name}`}
       />
 
+      <PwaInstallButton className="lg:hidden max-w-xs" />
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <h2 className="text-lg font-semibold text-text-primary">Fluxo clínico</h2>
           <p className="mt-3 text-sm leading-6 text-text-secondary">
-            Paciente → tipo de exame → preenchimento → revisão → laudo de teste. A gestação é exigida somente para o exame obstétrico. Somente dados fictícios.
+            Paciente → tipo de exame → preenchimento → revisão → laudo de teste. O exame obstétrico pode ser feito com ou sem contexto gestacional cadastrado. Somente dados fictícios.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link href="/app/pacientes">

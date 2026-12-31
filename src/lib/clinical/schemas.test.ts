@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DUCTUS_PI_REQUIRED_MESSAGE } from "@/lib/clinical/ductus-assessment";
 import {
   TRANSDUCER_RAW_COLLECTION_MAX,
+  createPatientSchema,
+  createPregnancyEpisodeSchema,
   updateExamDraftSchema,
 } from "@/lib/clinical/schemas";
 
@@ -150,5 +152,22 @@ describe("updateExamDraftSchema", () => {
     });
     expect(accepted.ductusVenosusAssessed).toBe(false);
     expect(accepted.ductusVenosusPi).toBeNull();
+  });
+});
+
+
+describe("patient and episode civil dates", () => {
+  it("accepts valid dates at UTC midnight and never auto-corrects invalid dates", () => {
+    expect(createPatientSchema.parse({fullName:"Paciente Fictícia",birthDate:"2000-02-29"}).birthDate?.toISOString()).toBe("2000-02-29T00:00:00.000Z");
+    expect(createPregnancyEpisodeSchema.parse({patientId:"fake",lmp:"2026-08-20",datingUltrasoundDate:"2026-12-18",gravidity:"2",parity:"1",abortions:"1",datingUltrasoundGaWeeks:"5",datingUltrasoundGaDays:"3"})).toMatchObject({lmp:new Date("2026-08-20T00:00:00Z"),datingUltrasoundDate:new Date("2026-12-18T00:00:00Z"),gravidity:2,parity:1,abortions:1,datingUltrasoundGaWeeks:5,datingUltrasoundGaDays:3});
+    for (const invalid of ["2026-02-30", "2026-02-29", "2026-13-01", "2026-12-18T23:59:00-03:00", "12/18/2026"]) {
+      expect(createPatientSchema.safeParse({fullName:"Paciente Fictícia",birthDate:invalid}).success).toBe(false);
+      expect(createPregnancyEpisodeSchema.safeParse({patientId:"fake",lmp:invalid}).success).toBe(false);
+      expect(createPregnancyEpisodeSchema.safeParse({patientId:"fake",datingUltrasoundDate:invalid}).success).toBe(false);
+    }
+  });
+  it("still accepts optional empty dates for non-gestational cases", () => {
+    expect(createPatientSchema.parse({fullName:"Paciente Fictícia",birthDate:""}).birthDate).toBeNull();
+    expect(createPregnancyEpisodeSchema.parse({patientId:"fake",lmp:"",datingUltrasoundDate:""})).toMatchObject({lmp:null,datingUltrasoundDate:null});
   });
 });

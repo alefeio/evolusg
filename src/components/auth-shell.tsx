@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { cn } from "@/components/ui";
+import { PwaInstallButton } from "@/components/pwa/install-provider";
 
 export function AuthShell({
   title,
@@ -70,6 +71,7 @@ export function AuthShell({
               </div>
             ) : null}
           </div>
+          <PwaInstallButton className="mx-auto w-full max-w-[28rem]" />
         </div>
       </main>
     </div>
