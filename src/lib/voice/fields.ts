@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { civilDayIndex } from "@/lib/clinical/growth/civil-date";
+import { explicitEpisodeSuggestions } from "./episode-explicit";
 
 export const scopes = ["patient", "episode", "examDate", "exam"] as const;
 export type Scope = (typeof scopes)[number];
@@ -37,7 +38,13 @@ export function validateSuggestions(scope:Scope, transcript:string, raw:unknown)
  const parsed=resultSchema.safeParse(raw);
  if(!parsed.success)throw new Error("INVALID_MODEL_OUTPUT");
  const accepted:Suggestion[]=[];const warnings=parsed.data.warnings.length ? ["A IA identificou informação ambígua ou fora do escopo. Confira o texto e os campos manualmente."] : [];const seen=new Set<string>();
- for(const s of parsed.data.suggestions){
+ // Explicitly spoken episode quantities are more reliable than a model's
+ // rewritten evidence (e.g. "2 gestações" instead of "duas gestações").
+ // These still pass every existing type/evidence validation below.
+ const explicit=scope==="episode"?explicitEpisodeSuggestions(transcript):[];
+ const explicitFields=new Set(explicit.map(s=>s.field));
+ const candidates=[...explicit,...parsed.data.suggestions.filter(s=>!explicitFields.has(s.field))];
+ for(const s of candidates){
   const f=fields[scope][s.field];
   const key=s.field==="transducersUsed"?s.field+":"+s.value:s.field;
   const val=s.value.trim();
