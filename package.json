@@ -23,6 +23,7 @@
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "@react-pdf/renderer": "^4.9.2",
+    "@vercel/oidc": "6.0.10",
     "better-auth": "^1.7.30",
     "docx": "^9.16.2",
     "dotenv": "^17.4.2",
