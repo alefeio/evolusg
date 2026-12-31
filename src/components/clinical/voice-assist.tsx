@@ -9,7 +9,7 @@ const examples:Record<Scope,string>={
  patient:"Paciente Fictícia de Teste, nascimento 15 de março de 1995.",
  episode:"DUM 1 de janeiro de 2026. Gestações 2, parto 1, aborto 0. Primeira USG 1 de março de 2026, 8 semanas e 2 dias.",
  examDate:"Data do exame 20 de março de 2026.",
- generalExam:"Exame: Ultrassonografia abdominal. Data do exame 20 de março de 2026. Indicação: avaliação fictícia. Técnica: descrição fictícia da técnica. Achados: descrição fictícia do médico. Conclusão: exemplo inventado para homologação.",
+ generalExam:"Exame: Ultrassonografia obstétrica. Data do exame 20 de março de 2026. BCF 140 bpm. DBP 70 mm. IG no exame atual: 28 semanas e 2 dias. Achados: descrição fictícia do médico. Conclusão: exemplo inventado para homologação.",
  report:"Conclusão: exemplo fictício ditado pelo médico para conferir o documento.",
  exam:"DBP 70 milímetros, CC 260 milímetros, CA 240 milímetros, fêmur 52 milímetros. BCF 140 bpm. Placenta anterior, grau 1."
 };

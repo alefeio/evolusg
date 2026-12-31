@@ -41,8 +41,11 @@ with sync_playwright() as p:
  for w in [1440,390,320]: width(page,w)
  ok("ficha sem overflow 1440/390/320 px")
  page.set_viewport_size({"width":1440,"height":900})
- page.get_by_role("link",name=re.compile("Exame não gestacional")).click()
- page.wait_for_url("**/exame-nao-gestacional")
+ page.get_by_role("link",name=re.compile("Ultrassonografia sem contexto")).click()
+ page.wait_for_url("**/exame-sem-contexto")
+ expect(page.get_by_role("heading",name="Ultrassonografia sem contexto")).to_be_visible()
+ assert page.locator("#lmp, #gravidity, #parity, #abortions").count()==0
+ ok("exame obstétrico sem contexto não exige histórico")
  page.locator("#examType").fill("A")
  page.locator("#examDate").fill("2026-12-31")
  page.locator("#findings").fill("Achados fictícios para testar o formulário.")
@@ -50,8 +53,12 @@ with sync_playwright() as p:
  page.get_by_role("button",name="Revisar laudo de teste").click()
  expect(page.get_by_text("Informe um nome com pelo menos dois caracteres.")).to_be_visible()
  assert_value(page.locator("#findings"),"Achados fictícios para testar o formulário.")
- ok("erro de exame não gestacional específico e dados preservados")
- page.locator("#examType").fill("Ultrassonografia abdominal")
+ ok("erro de exame sem contexto específico e dados preservados")
+ page.locator("#examType").fill("Ultrassonografia obstétrica com Doppler")
+ page.locator("#heartRateBpm").fill("140")
+ page.locator("#biparietalDiameterMm").fill("70")
+ page.locator("#placentaLocation").select_option("ANTERIOR")
+ page.locator("#umbilicalArteryPi").fill("1.2")
  dialogs=[]
  def decline(dialog):
   dialogs.append(dialog.message);dialog.dismiss()
@@ -60,15 +67,63 @@ with sync_playwright() as p:
  expect(page.locator("#examType")).to_be_visible()
  assert dialogs and "não foi exportado" in dialogs[0]
  ok("saída acidental cancela e mantém exame avulso")
+ # The optional IG references are separate and choosing one does not require an episode.
+ page.locator("#gaReference").select_option("CURRENT_EXAM")
+ page.locator("#currentGaWeeks").fill("28");page.locator("#currentGaDays").fill("2")
+ expect(page.get_by_text("IG informada: 28 semanas e 2 dias.",exact=True)).to_be_visible()
+ ok("IG pelo exame atual apenas informada pelo médico")
+ page.locator("#gaReference").select_option("FIRST_ULTRASOUND")
+ assert page.locator("#currentGaWeeks").count()==0
+ page.locator("#datingUltrasoundDate").fill("2026-12-18")
+ page.locator("#datingUltrasoundGaWeeks").fill("5")
+ expect(page.get_by_text("Aguardando informações completas e datas consistentes. Nenhuma IG calculada.")).to_be_visible()
  page.get_by_role("button",name="Revisar laudo de teste").click()
+ expect(page.get_by_text("Informe a data e a idade gestacional completa da primeira USG.")).to_be_visible()
+ assert_value(page.locator("#heartRateBpm"),"140")
+ page.locator("#datingUltrasoundGaDays").fill("3")
+ expect(page.get_by_text("IG calculada pela datação informada: 7 semanas e 2 dias.")).to_be_visible()
+ expect(page.get_by_text("Exame atual: 31/12/2026 · 13 dias decorridos.")).to_be_visible()
+ ok("primeira USG exige datação completa e soma 13 dias civis")
+ page.locator("#gaReference").select_option("NONE")
+ assert page.locator("#datingUltrasoundDate").count()==0
+ page.get_by_role("button",name="Revisar laudo de teste").click()
+ expect(page.get_by_text("DBP: 70 mm",exact=True).first).to_be_visible()
+ expect(page.get_by_text("BCF: 140 bpm",exact=True).first).to_be_visible()
+ expect(page.get_by_text("IP umbilical: 1,2",exact=True).first).to_be_visible()
+ assert page.get_by_text("IG calculada pela datação informada:",exact=False).count()==0
+ ok("prévia sem IG exibe as medidas registradas, sem cálculo inventado")
  page.get_by_text("Conferi o texto e confirmo que os dados são fictícios.").click()
  for format,button,magic in [("pdf","Gerar PDF de teste",b"%PDF"),("docx","Gerar Word de teste",b"PK")]:
   with page.expect_download(timeout=30000) as download:
    page.get_by_role("button",name=button).click()
   actual=download.value.path(); assert Path(actual).read_bytes().startswith(magic)
-  ok("download "+format+" não gestacional válido")
+  ok("download "+format+" sem contexto válido")
+ page.get_by_role("button",name="Corrigir dados").click()
+ page.locator("#gaReference").select_option("CURRENT_EXAM")
+ page.locator("#currentGaWeeks").fill("28");page.locator("#currentGaDays").fill("2")
+ page.get_by_role("button",name="Revisar laudo de teste").click()
+ expect(page.get_by_text("IG informada: 28 semanas e 2 dias.",exact=True).first).to_be_visible()
+ assert page.get_by_text("Referência: primeira ultrassonografia de datação",exact=False).count()==0
+ page.get_by_text("Conferi o texto e confirmo que os dados são fictícios.").click()
+ with page.expect_download(timeout=30000) as download:
+  page.get_by_role("button",name="Gerar PDF de teste").click()
+ assert Path(download.value.path()).read_bytes().startswith(b"%PDF")
+ ok("laudo pelo exame atual inclui somente referência informada")
+ page.get_by_role("button",name="Corrigir dados").click()
+ page.locator("#gaReference").select_option("FIRST_ULTRASOUND")
+ page.locator("#datingUltrasoundDate").fill("2026-12-18")
+ page.locator("#datingUltrasoundGaWeeks").fill("5");page.locator("#datingUltrasoundGaDays").fill("3")
+ page.get_by_role("button",name="Revisar laudo de teste").click()
+ expect(page.get_by_text("IG calculada pela datação informada: 7 semanas e 2 dias.",exact=True).first).to_be_visible()
+ assert page.get_by_text("IG informada: 28 semanas e 2 dias.",exact=True).count()==0
+ page.get_by_text("Conferi o texto e confirmo que os dados são fictícios.").click()
+ with page.expect_download(timeout=30000) as download:
+  page.get_by_role("button",name="Gerar Word de teste").click()
+ assert Path(download.value.path()).read_bytes().startswith(b"PK")
+ ok("laudo pela primeira USG inclui somente datação escolhida")
  page.get_by_role("link",name="Encerrar teste e voltar à paciente").click();page.wait_for_url(patient_url)
- ok("encerramento sem aviso após exportação")
+ expect(page.get_by_text("Nenhum contexto cadastrado.")).to_be_visible()
+ ok("encerramento sem aviso e sem criar história gestacional após exportação")
  # Dictation UI contract using a deterministic local API fixture, not a live AI request.
  def voice_reply(route):
   body=route.request.post_data_json

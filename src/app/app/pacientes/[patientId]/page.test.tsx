@@ -20,13 +20,15 @@ const first = {
 const second = {...first, id: "second-context", datingUltrasoundDate: new Date("2026-03-01T00:00:00Z"), datingUltrasoundGaWeeks: 8, datingUltrasoundGaDays: 0};
 
 describe("patient gestational context UI (synthetic)", () => {
-  it("allows a patient without gestation to start a non-gestational test exam",async()=>{
+  it("allows a patient without gestation to start an obstetric test exam without registered gestational context",async()=>{
     vi.stubEnv("EVOLUSG_OPEN_TEST_REGISTRATION","true");
     try{
       mocks.getPatientDetail.mockResolvedValue({id:"synthetic-patient",fullName:"Paciente fictícia",pregnancyEpisodes:[],exams:[]});
       const html=renderToStaticMarkup(await PatientDetailPage({params:Promise.resolve({patientId:"synthetic-patient"})}));
-      expect(html).toContain("/app/pacientes/synthetic-patient/exame-nao-gestacional");
-      expect(html).toContain("Exame não gestacional");
+      expect(html).toContain("/app/pacientes/synthetic-patient/exame-sem-contexto");
+      expect(html).toContain("Ultrassonografia sem contexto");
+      expect(html).toContain("Ultrassonografia com contexto");
+      expect(html).not.toContain("Exame não gestacional");
     }finally{vi.unstubAllEnvs();}
   });
   it("distinguishes both contexts and preserves the earlier exam's link", async () => {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { civilDayIndex } from "@/lib/clinical/growth/civil-date";
 import { explicitEpisodeSuggestions } from "./episode-explicit";
+import { observationEntries } from "@/lib/document/obstetric-observations";
 
 export const scopes = ["patient", "episode", "examDate", "exam", "generalExam", "report"] as const;
 export type Scope = (typeof scopes)[number];
@@ -10,11 +11,15 @@ const str = (label:string,maxLength=2000): Field => ({ label, kind:"text",maxLen
 const num = (label:string,min=0,max=10000,integer=false): Field => ({ label,kind:"number",min,max,integer });
 const choice = (label:string,choices:Record<string,string>): Field => ({ label,kind:"choice",choices });
 const yes = (label:string):Field => ({label,kind:"checkbox",choices:{"true":"Presente (marcar somente se explicitamente afirmado)"}});
+const explicitObstetricFields:Record<string,Field>=Object.fromEntries(observationEntries.map(([key,field])=>[
+ key,field.kind==="number"?num(field.label+(field.unit?" ("+field.unit+")":""),field.min??0,field.max??10000,field.integer??false)
+  :Object.hasOwn(field.choices??{},"true")?yes(field.label+" presente"):choice(field.label,field.choices??{})
+]));
 export const fields: Record<Scope,Record<string, Field>> = {
  patient:{fullName:str("Nome da paciente fictícia",120),birthDate:date("Data de nascimento"),notes:str("Observações explícitas")},
  episode:{lmp:date("DUM"),gravidity:num("Gestações (G)",0,40,true),parity:num("Partos (P)",0,40,true),abortions:num("Abortos (A)",0,40,true),datingUltrasoundDate:date("Data da primeira ultrassonografia"),datingUltrasoundGaWeeks:num("IG da primeira USG em semanas",0,40,true),datingUltrasoundGaDays:num("IG da primeira USG em dias",0,6,true)},
  examDate:{examDate:date("Data do exame")},
- generalExam:{examDate:date("Data do exame"),examType:str("Nome do exame",120),indication:str("Indicação explicitamente ditada"),technique:str("Técnica expressamente ditada"),findings:str("Descrição dos achados ditados"),conclusion:str("Conclusão explicitamente ditada pelo médico")},
+ generalExam:{examDate:date("Data do exame"),examType:str("Nome do exame",120),indication:str("Indicação explicitamente ditada"),technique:str("Técnica expressamente ditada"),findings:str("Descrição dos achados ditados"),conclusion:str("Conclusão explicitamente ditada pelo médico"),currentGaWeeks:num("IG explicitamente informada no exame atual (semanas)",0,60,true),currentGaDays:num("IG explicitamente informada no exame atual (dias)",0,6,true),datingUltrasoundDate:date("Data da primeira ultrassonografia"),datingUltrasoundGaWeeks:num("IG explicitamente informada na primeira USG (semanas)",0,40,true),datingUltrasoundGaDays:num("IG explicitamente informada na primeira USG (dias)",0,6,true),...explicitObstetricFields},
  report:{conclusion:str("Conclusão explicitamente ditada pelo médico")},
  exam:{
   examDate:date("Data do exame"),comorbidities:str("Comorbidades expressamente ditadas"),continuousMedications:str("Medicações expressamente ditadas"),
@@ -58,6 +63,26 @@ export function validateSuggestions(scope:Scope, transcript:string, raw:unknown)
   if(f?.kind==="text")valid=valid&&val.length<=(f.maxLength??2000)&&val.length>0;
   // Clinical narrative: verbatim excerpt only. Never let the model write or infer a diagnosis.
   if((scope==="generalExam"||scope==="report")&&f?.kind==="text")valid=valid&&transcript.includes(val)&&s.evidence.includes(val);
+  if(scope==="generalExam"&&f?.kind==="number"){
+   // Do not accept a model-proposed measurement without a matching literal number.
+   // Spelled-out/ambiguous numbers remain available for manual entry.
+   const ageUnit=s.field.endsWith("Weeks")?"semanas?":s.field.endsWith("Days")?"dias?":null;
+   const ageMatches=ageUnit?[...s.evidence.matchAll(new RegExp("(?:^|[^0-9])([0-9]+)\\s+"+ageUnit+"\\b","gi"))].map(m=>Number(m[1])):[];
+   const nums=ageUnit?ageMatches:(s.evidence.match(/-?\d+(?:[.,]\d+)?/g)||[]).map(v=>Number(v.replace(",",".")));
+   valid=valid&&nums.length===1&&nums[0]===Number(val);
+   if(ageUnit){
+    const isFirst=s.field.startsWith("datingUltrasound");
+    const reference=/primeir[ao]\s+(?:ultrassonografia|ultrassom|usg)|1[ªºao]\.?\s*(?:ultrassonografia|ultrassom|usg)/i;
+    const current=/exame atual|(?:neste|nesse) exame|idade gestacional atual|\bhoje\b/i;
+    valid=valid&&(isFirst?reference.test(s.evidence)&&!current.test(s.evidence):current.test(s.evidence)&&!reference.test(s.evidence));
+   }
+  }
+  if(scope==="generalExam"&&(f?.kind==="choice"||f?.kind==="checkbox")){
+   const normalize=(v:string)=>v.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
+   const label=f.kind==="checkbox"?"presente":f.choices?.[val]??"";
+   valid=valid&&Boolean(label)&&normalize(s.evidence).includes(normalize(label));
+  }
+  if(scope==="generalExam"&&s.field==="datingUltrasoundDate")valid=valid&&/primeir[ao]\s+(?:ultrassonografia|ultrassom|usg)|1[ªºao]\.?\s*(?:ultrassonografia|ultrassom|usg)/i.test(s.evidence);
   if(valid){accepted.push({...s,value:val});seen.add(key);}else{warnings.push("Uma sugestão inválida, duplicada ou sem evidência explícita foi descartada.");}
  }
  return {suggestions:accepted,warnings:[...new Set(warnings)].slice(0,10)};
