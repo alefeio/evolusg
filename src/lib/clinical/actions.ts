@@ -100,7 +100,8 @@ export async function createEpisodeAction(
     throw error;
   }
 
-  redirect(`/app/pacientes/${parsed.data.patientId}`);
+  revalidatePath(`/app/pacientes/${parsed.data.patientId}`);
+  return { ok: true };
 }
 
 export async function createExamAction(
