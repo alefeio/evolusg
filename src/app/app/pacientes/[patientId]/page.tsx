@@ -93,7 +93,7 @@ export default async function PatientDetailPage({
       </Card>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-text-primary">Rascunhos</h2>
+        <h2 className="text-lg font-semibold text-text-primary">Exames</h2>
         {patient.exams.length === 0 ? (
           <p className="text-sm text-text-secondary">Nenhum exame ainda.</p>
         ) : (
@@ -104,7 +104,7 @@ export default async function PatientDetailPage({
               key={exam.id}
             >
               <p className="font-semibold text-text-primary">
-                Obstétrica com Doppler · {exam.status}
+                Obstétrica com Doppler · {exam.status === "DRAFT" ? "Em preenchimento" : exam.status}
               </p>
               <p className="mt-1 text-xs text-text-secondary">
                 Contexto: {describeEpisode(exam.pregnancyEpisode).label}

@@ -1,5 +1,7 @@
 "use client";
 
+import { VoiceAssist } from "@/components/clinical/voice-assist";
+
 import { displayDatingAge } from "@/lib/clinical/episode-display";
 import { useActionState, useMemo, useState } from "react";
 import {
@@ -163,10 +165,27 @@ export function ExamDraftForm({ values }: { values: ExamDraftValues }) {
       <input name="examId" type="hidden" value={values.examId} />
 
       {state.ok ? (
-        <Alert tone="success">Rascunho salvo.</Alert>
+        <Alert tone="success">Exame salvo. Status: em preenchimento.</Alert>
       ) : null}
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
 
+      <VoiceAssist scope="exam" applyControlled={(s)=>{
+        switch(s.field){
+          case "examDate":setExamDate(s.value);return true;
+          case "lie":setLie(s.value as FetalLie);return true;
+          case "uterineArteryRightPi":setRightPi(s.value);return true;
+          case "uterineArteryLeftPi":setLeftPi(s.value);return true;
+          case "umbilicalArteryPi":setUmbilicalPi(s.value);return true;
+          case "middleCerebralArteryPi":setMcaPi(s.value);return true;
+          case "ductusVenosusPi":setDuctusAssessed(true);setDuctusPi(s.value);return true;
+          case "biparietalDiameterMm":setBpdMm(s.value);return true;
+          case "headCircumferenceMm":setHcMm(s.value);return true;
+          case "abdominalCircumferenceMm":setAcMm(s.value);return true;
+          case "femurLengthMm":setFlMm(s.value);return true;
+          case "amnioticMethod":setAmnioticMethod(s.value);return true;
+          default:return false;
+        }
+      }}/>
       <Section title="1. Dados clínicos">
         <div className="grid gap-3 rounded-[var(--radius-control)] bg-surface-soft p-4 text-sm text-text-secondary sm:grid-cols-2">
           <p>
@@ -626,7 +645,7 @@ export function ExamDraftForm({ values }: { values: ExamDraftValues }) {
 
       <div className="sticky bottom-0 border-t border-border bg-background/95 py-4 backdrop-blur">
         <Button pending={pending} type="submit">
-          Salvar rascunho
+          Salvar exame
         </Button>
       </div>
     </form>
