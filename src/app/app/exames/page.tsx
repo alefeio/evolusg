@@ -10,7 +10,7 @@ export default async function ExamsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        description="Rascunhos de Obstétrica com Doppler. Sem emissão de laudo nesta Sprint."
+        description="Exames de Obstétrica com Doppler. A emissão de laudos ainda não está disponível."
         title="Exames"
       />
 
@@ -18,7 +18,7 @@ export default async function ExamsPage() {
         {exams.length === 0 ? (
           <Card>
             <p className="text-sm text-text-secondary">
-              Nenhum rascunho. Abra uma paciente e crie um exame.
+              Nenhum exame. Abra uma paciente e crie um exame.
             </p>
             <Link
               className="mt-4 inline-block text-sm font-semibold text-brand-blue-700"
@@ -38,7 +38,7 @@ export default async function ExamsPage() {
                 {exam.patient.fullName}
               </p>
               <p className="mt-1 text-sm text-text-secondary">
-                Obstétrica com Doppler · rascunho
+                Obstétrica com Doppler · Em preenchimento
               </p>
               <p className="mt-1 text-xs text-text-secondary">
                 Atualizado em{" "}

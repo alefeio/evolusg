@@ -1,5 +1,7 @@
 "use client";
 
+import { VoiceAssist } from "@/components/clinical/voice-assist";
+
 import { useActionState } from "react";
 import {
   createEpisodeAction,
@@ -14,6 +16,7 @@ export function EpisodeCreateForm({ patientId }: { patientId: string }) {
 
   return (
     <form action={action} className="space-y-5">
+      <VoiceAssist scope="episode" />
       <input name="patientId" type="hidden" value={patientId} />
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
       {state.ok ? <Alert tone="success">Contexto cadastrado. Confira os dados na lista acima e selecione a gestação ao criar o novo exame.</Alert> : null}

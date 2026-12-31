@@ -1,5 +1,7 @@
 "use client";
 
+import { VoiceAssist } from "@/components/clinical/voice-assist";
+
 import { useActionState } from "react";
 import {
   createExamAction,
@@ -31,6 +33,7 @@ export function ExamCreateForm({
 
   return (
     <form action={action} className="space-y-5">
+      <VoiceAssist scope="examDate" />
       <input name="patientId" type="hidden" value={patientId} />
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
 
@@ -61,7 +64,7 @@ export function ExamCreateForm({
       </p>
 
       <Button pending={pending} type="submit">
-        Criar rascunho do exame
+        Novo exame
       </Button>
     </form>
   );

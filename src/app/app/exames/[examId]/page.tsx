@@ -33,7 +33,7 @@ export default async function ExamDraftPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        description={`${exam.patient.fullName} · rascunho singleton · sem laudo final`}
+        description={`${exam.patient.fullName} · Em preenchimento · gestação única · sem laudo final`}
         title="Obstétrica com Doppler"
       />
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { VoiceAssist } from "@/components/clinical/voice-assist";
+
 import { useActionState } from "react";
 import {
   createPatientAction,
@@ -14,6 +16,7 @@ export function PatientCreateForm() {
 
   return (
     <form action={action} className="space-y-5">
+      <VoiceAssist scope="patient" />
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
       <Field
         error={state.fieldErrors?.fullName?.[0]}

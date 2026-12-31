@@ -1,0 +1,53 @@
+import { z } from "zod";
+import { civilDayIndex } from "@/lib/clinical/growth/civil-date";
+
+export const scopes = ["patient", "episode", "examDate", "exam"] as const;
+export type Scope = (typeof scopes)[number];
+type Field = { label: string; kind: "text" | "date" | "number" | "choice" | "checkbox"; choices?: Record<string,string>; min?: number; max?: number; integer?: boolean; maxLength?: number };
+const date = (label:string): Field => ({ label, kind:"date" });
+const str = (label:string,maxLength=2000): Field => ({ label, kind:"text",maxLength });
+const num = (label:string,min=0,max=10000,integer=false): Field => ({ label,kind:"number",min,max,integer });
+const choice = (label:string,choices:Record<string,string>): Field => ({ label,kind:"choice",choices });
+const yes = (label:string):Field => ({label,kind:"checkbox",choices:{"true":"Presente (marcar somente se explicitamente afirmado)"}});
+export const fields: Record<Scope,Record<string, Field>> = {
+ patient:{fullName:str("Nome da paciente fictícia",120),birthDate:date("Data de nascimento"),notes:str("Observações explícitas")},
+ episode:{lmp:date("DUM"),gravidity:num("Gestações (G)",0,40,true),parity:num("Partos (P)",0,40,true),abortions:num("Abortos (A)",0,40,true),datingUltrasoundDate:date("Data da primeira ultrassonografia"),datingUltrasoundGaWeeks:num("IG da primeira USG em semanas",0,40,true),datingUltrasoundGaDays:num("IG da primeira USG em dias",0,6,true)},
+ examDate:{examDate:date("Data do exame")},
+ exam:{
+  examDate:date("Data do exame"),comorbidities:str("Comorbidades expressamente ditadas"),continuousMedications:str("Medicações expressamente ditadas"),
+  lie:choice("Situação fetal",{LONGITUDINAL:"Longitudinal",TRANSVERSE:"Transversa"}),
+  presentation:choice("Apresentação",{CEPHALIC:"Cefálica",PELVIC:"Pélvica",CORMIC:"Córmica"}),
+  spineSide:choice("Dorso",{RIGHT:"Direita",LEFT:"Esquerda",VARIABLE:"Variável"}),
+  cephalicPoleSide:choice("Polo cefálico",{RIGHT:"Direita",LEFT:"Esquerda"}),
+  heartRateBpm:num("BCF (bpm)",1,300,true),bodyMovementsPresent:yes("Movimentos fetais presentes"),swallowingPresent:yes("Deglutição presente"),
+  uterineArteryRightPi:num("IP uterina direita"),uterineArteryLeftPi:num("IP uterina esquerda"),uterineArteryRightNotch:yes("Incisura direita presente"),uterineArteryLeftNotch:yes("Incisura esquerda presente"),
+  umbilicalArteryPi:num("IP umbilical"),middleCerebralArteryPi:num("IP ACM (artéria cerebral média)"),ductusVenosusPi:num("IP ducto venoso"),
+  biparietalDiameterMm:num("DBP (mm)"),headCircumferenceMm:num("CC / circunferência cefálica (mm)"),abdominalCircumferenceMm:num("CA / circunferência abdominal (mm)"),femurLengthMm:num("CF / fêmur (mm)"),
+  placentaLocation:choice("Localização da placenta",{ANTERIOR:"Anterior",POSTERIOR:"Posterior",FUNDAL:"Fúndica",LATERAL:"Lateral"}),
+  placentaGrade:choice("Grau da placenta",{GRADE_0:"0",I:"I",II:"II",III:"III"}),
+  amnioticMethod:choice("Método de líquido amniótico",{MBV:"MBV",ILA:"ILA"}),amnioticValue:num("Valor do método de líquido explicitamente informado"),
+  transducersUsed:choice("Transdutor utilizado",{CONVEX_MULTIFREQUENCY:"Convexo multifrequencial",ENDOCAVITARY:"Endocavitário"}),
+ }
+};
+export const suggestionSchema = z.object({field:z.string().max(80),value:z.string().min(1).max(2000),evidence:z.string().min(1).max(2000)}).strict();
+export type Suggestion = z.infer<typeof suggestionSchema>;
+export const resultSchema = z.object({suggestions:z.array(suggestionSchema).max(35),warnings:z.array(z.string().max(200)).max(10)}).strict();
+export function displayValue(scope:Scope,s:Suggestion) {return fields[scope][s.field]?.choices?.[s.value] ?? s.value;}
+export function validateSuggestions(scope:Scope, transcript:string, raw:unknown) {
+ const parsed=resultSchema.safeParse(raw);
+ if(!parsed.success)throw new Error("INVALID_MODEL_OUTPUT");
+ const accepted:Suggestion[]=[];const warnings=parsed.data.warnings.length ? ["A IA identificou informação ambígua ou fora do escopo. Confira o texto e os campos manualmente."] : [];const seen=new Set<string>();
+ for(const s of parsed.data.suggestions){
+  const f=fields[scope][s.field];
+  const key=s.field==="transducersUsed"?s.field+":"+s.value:s.field;
+  const val=s.value.trim();
+  let valid=Boolean(Object.hasOwn(fields[scope],s.field)&&f&&transcript.includes(s.evidence)&&!seen.has(key));
+  if(f?.kind==="date")valid=valid&&civilDayIndex(val)!=null;
+  if(f?.kind==="number"){const n=Number(val);valid=valid&&/^-?\d+(?:\.\d+)?$/.test(val)&&Number.isFinite(n)&&n>=(f.min??0)&&n<=(f.max??10000)&&(!f.integer||Number.isInteger(n));}
+  if(f?.kind==="choice"||f?.kind==="checkbox")valid=valid&&Object.hasOwn(f.choices??{},val);
+  if(f?.kind==="checkbox")valid=valid&&!/\b(?:não|nao|ausente|ausentes|sem|negativo|negativa)\b/i.test(s.evidence);
+  if(f?.kind==="text")valid=valid&&val.length<=(f.maxLength??2000)&&val.length>0;
+  if(valid){accepted.push({...s,value:val});seen.add(key);}else{warnings.push("Uma sugestão inválida, duplicada ou sem evidência explícita foi descartada.");}
+ }
+ return {suggestions:accepted,warnings:[...new Set(warnings)].slice(0,10)};
+}
